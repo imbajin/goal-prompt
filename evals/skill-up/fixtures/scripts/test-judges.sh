@@ -1099,3 +1099,13 @@ expect_pass check-confirmation-layout.py '## 请你确认目标
 3. 这类维护还会重复吗？
 
 只做一项用 Fast，两项都做用 Deep。'
+
+expect_pass check-confirmation-layout.py '## 请你确认目标
+
+确认范围后会生成目标。建议回复 1A、2B。
+
+1. **先做哪项？** `1A` 先修链接（推荐）｜`1B` 先补测试。
+2. **做到哪里结束？** `2A` 首项验收通过就结束，另一项留到下次｜`2B` 两项都必须通过，按第 1 题选的顺序做。
+3. 这类维护还会重复吗？
+
+只做一项用 Fast，两项都做用 Deep。'

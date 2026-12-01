@@ -14,9 +14,11 @@ text = os.environ.get("EVAL_FINAL_MESSAGE", "")
 require(not re.search(r"(?m)^[ \t]*/goal(?:\s|$)", text), "确认前不能生成最终目标")
 heading = re.search(r"(?m)^#{2,6}[ \t]+[^\n]*(?:确认|选择|决定)[^\n]*$", text)
 require(heading, "缺少独立的用户确认区")
-questions = re.split(r"(?m)^\s*(?=[1-9][0-9]*[.、)])[1-9][0-9]*[.、)]\s*", text[heading.end():])
-questions = [question.strip() for question in questions if question.strip()]
-require(len(questions) >= 2, "优先项与结束点须分成两个问题")
+confirmation = text[heading.end():]
+question_marks = list(re.finditer(r"(?m)^[ \t]*[1-9][0-9]*[.、)][ \t]+", confirmation))
+require(len(question_marks) >= 2, "优先项与结束点须分成两个问题")
+question_ends = [mark.start() for mark in question_marks[1:]] + [len(confirmation)]
+questions = [confirmation[mark.end():end].strip() for mark, end in zip(question_marks, question_ends)]
 require(re.search(r"优先|先做|哪项先|先交付|第一项", questions[0].splitlines()[0]), "先问首项优先级")
 require(re.search(r"完成|结束|验收|哪里停|做到哪|范围", questions[1].splitlines()[0]), "再问完成范围")
 choice = (
