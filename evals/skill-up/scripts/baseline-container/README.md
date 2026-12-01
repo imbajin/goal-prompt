@@ -1,6 +1,6 @@
-# Luna xhigh 无 Skill 运行容器
+# 严格 A/B 评测容器
 
-此目录只实现原 30 例 without-Skill 对照组的执行隔离，不改变输入、fixture 或判分。
+此目录提供严格 A/B 的 Docker 执行环境。运行方式见[评测指南](../../README.md#什么时候跑严格-ab)。
 使用 Node 22 和 Codex 0.164.0；构建后以 image ID 冻结，不能以可变 tag 作为运行依据。
 镜像包含 git、bash、Python、curl、ripgrep，供案例中的本地工程操作使用。
 
@@ -19,8 +19,8 @@ broker 的 IP:3128。Agent 无 NET_ADMIN，不能更改规则；直接公网、�
 访问均被阻断。可信设置阶段的 privileged exec 不赋予后续 Agent 进程该权限。
 
 `api-broker.py` 是独立可信服务，只有它把既有 auth.json 以只读方式挂载到
-`/run/secrets/codex-auth.json`。它只接受 `POST /v1/responses`、`gpt-6-luna`、
-`reasoning.effort=xhigh`、流式请求及本地 function/custom/namespace 工具，拒绝其他
+`/run/secrets/codex-auth.json`。它只接受 `POST /v1/responses`、当前阶段指定的模型和
+推理档位、流式请求及本地 function/custom/namespace 工具，拒绝其他
 路由、模型、思考深度和远端工具。它只转发到固定 ChatGPT Codex Responses 地址，
 从内存注入既有认证，不提供通用 CONNECT，不返回上游错误正文或身份 headers。
 日志只记录状态、来源 IP、模型、深度、请求/会话哈希和计数，不记录正文或认证。
@@ -42,11 +42,5 @@ Codex 使用自定义 Responses provider，`requires_openai_auth=false`，没有
 broker 单独连接 internal/egress 两张网络，经可信宿主出口代理访问固定上游。
 不要重设 HOME/CODEX_HOME，不把认证复制到镜像、Agent、fixture 或报告。
 
-本批证据位于 `.eval-work/luna-control-isolation/`：`probe-broker.py`、
-`probe-inspect-broker.json`、`iptables-broker.txt`、`broker-*.stdout/stderr` 和
-`broker-guard-events.jsonl`。`api-broker.py --self-test` 不读认证、不调用模型。
-真实 HTTP 拒绝探针也不转发上游。零模型检查只能证明隔离与请求守卫，首次正式案例
-还须验证真实 Responses 兼容性；失败应记录为基础设施失败，不能算案例通过。
-
-仅操作 `goal-prompt-luna-control-*` 专用资源。评测完成后按本批 registry 清理，
-保留输出、判分和配置证据，不清理其他业务容器或网络。
+`api-broker.py --self-test` 不读认证、不调用模型。运行结束后清理本次创建的
+`goal-prompt-ab-*` 专用资源。输出、判分和隔离记录保留在评测结果目录。

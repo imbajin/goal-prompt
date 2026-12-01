@@ -1,6 +1,6 @@
 # goal-prompt [![中文](https://img.shields.io/badge/-%E4%B8%AD%E6%96%87-555)](docs/README.zh-CN.md)
 
-[![Version](https://img.shields.io/badge/version-1.4--dev-1684C7)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4-1684C7)](CHANGELOG.md)
 [![Validate](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml/badge.svg)](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-D96C2C)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-2E8B57)](https://agentskills.io/)
@@ -9,7 +9,7 @@
 
 ![How goal-prompt addresses common /goal problems](assets/overview-en.png)
 
-## New in 1.4 (unreleased)
+## New in 1.4
 
 - Run selected cases or the full suite with a new model on skill-up 0.16.
 - Add repository-backed cases for a staging outage and an API change confirmed mid-conversation.
@@ -72,7 +72,7 @@ The agent can select the skill automatically when your request matches, or you c
 
 ## Evaluation
 
-The 1.4 development suite uses skill-up 0.16.0 with 33 cases.
+The 1.4 evaluation suite uses skill-up 0.16.0 with 33 cases.
 
 ![Cases passed without and with Skill. GPT-6.1 Sol: 11/33 and 29/33. GPT-6.0 Luna: 6/33 and 24/33.](assets/eval-results.png)
 

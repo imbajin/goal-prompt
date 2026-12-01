@@ -1,6 +1,6 @@
 # goal-prompt [![EN](https://img.shields.io/badge/-EN-555)](../README.md)
 
-[![Version](https://img.shields.io/badge/version-1.4--dev-1684C7)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4-1684C7)](../CHANGELOG.md)
 [![Validate](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml/badge.svg)](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-D96C2C)](../LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-2E8B57)](https://agentskills.io/)
@@ -9,7 +9,7 @@
 
 ![goal-prompt 如何解决常见的 /goal 问题](../assets/overview-zh.png)
 
-## 1.4 更新（开发中）
+## 1.4 更新
 
 - 用 skill-up 0.16 一条命令换模型，按需选题或跑全量。
 - 新增两道有仓库证据的用例，覆盖测试环境暂不可用和用户确认更改公开 API。
@@ -71,7 +71,7 @@ npx skills update goal-prompt
 
 ## 实测结果
 
-1.4 开发评测使用 skill-up 0.16.0，共 33 个用例。
+1.4 评测使用 skill-up 0.16.0，共 33 个用例。
 
 ![有无 Skill 的通过题数。GPT-6.1 Sol：11/33 和 29/33。GPT-6.0 Luna：6/33 和 24/33。](../assets/eval-results-zh.png)
 

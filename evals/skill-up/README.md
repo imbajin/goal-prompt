@@ -37,7 +37,7 @@ skill-up compare A/reports/iteration-1/result.json B/reports/iteration-1/result.
 python3 evals/skill-up/scripts/run-paired.py
 ```
 
-本次支持导入等待和导出改口两题，默认并行跑。执行默认用 `gpt-6.2-sol / medium`，换模型用 `--model`，只跑其中一题用 `--cases <用例 ID>`。语义 Judge 沿用用例配置。
+入口支持导入等待和导出改口两题，默认并行跑。执行默认用 `gpt-6.2-sol / medium`，换模型用 `--model`，只跑其中一题用 `--cases <用例 ID>`。语义 Judge 沿用用例配置。
 
 日常回测保持 `benchmark.enabled: false`。这条命令只在本次生成阶段传 `--baseline`，由 skill-up 0.16 对同一题跑有、无 Skill 两组。两组使用独立 Docker 工作区。语义 Judge 在另一套环境按原判据评估匿名答复和封存证据。
 
@@ -50,13 +50,6 @@ python3 evals/skill-up/scripts/run-paired.py
 - 常规题优先选真实工作中的决定。题面给业务约束和资料，评分看答复、日志或产物中的可复核事实。
 - 保留误触发、缺失证据、权限和字符上限等关键边界。纯格式边界优先用离线正反例检测。
 - 简单题连续 3 个独立干净批次（至少 2 个模型版本）两组都通过，且答案和完成证据无实质差异，才从常规回测移出。输入或判据变更后重新计数。污染、证据不足或历史不同口径的结果不计。
-- 本轮新增 `import-staging-wait` 和 `export-api-correction`。目前无达到淘汰门槛的用例。
-
-本轮复查发现，查仓库再确认、小型修复、等待外部验收和用户改口都适合常规回测。已调整三类题：
-
-- `stage2-doc` 必须交付非空目标，正文包含指定文件和验证命令，语义判分继续检查安装目的、修改范围和轻量流程。
-- `native-blocked-scope` 描述真实验收依赖和局部故障，`frontend-ui-acceptance` 描述设置页行为。整体阻塞规则、浏览器实操和证据留在判据里。
-- `delegated-goal` 检查缺少仓库和复现日志时如何交付有边界的目标，`delegated-judgment` 检查如何用已有仓库证据替用户作决定。
 
 ## Isolation requirements
 
