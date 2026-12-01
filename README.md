@@ -81,9 +81,14 @@ The 1.4 development suite uses skill-up 0.16.0 with 33 cases. The table below re
 
 The migration semantic Judge remains `uncalibrated`; CI checks routing and receipt consistency, not semantic accuracy. Full 6.1 and clean without-Skill regression remain TODO. Claude Code installation is checked, but live runtime evaluation is skipped for 1.3. See the [evaluation guide](evals/skill-up/README.md) and [recovery boundaries](docs/goal-recovery.md).
 
-**Historical 5.6 results**, measured with skill-up 0.9.1: the same Luna high model passed 6/30 without Skill and 24/30 with Skill; the baseline also had one timeout ERROR. Sol high with Skill passed 28/30. These frozen scores include legacy checkers and do not measure the current 1.3 suite.
+<details>
+<summary>Historical GPT-5.6 results</summary>
 
-![Historical GPT-5.6 evaluation, not a full 1.3 rerun](assets/eval-comparison-en.png)
+With skill-up 0.9.1, GPT-5.6 Luna / high passed 6 of 30 cases without Skill and 24 of 30 with Skill. The without-Skill run also recorded one timeout error. GPT-5.6 Sol / high passed 28 of 30 with Skill. These runs used the earlier suite and its legacy checkers.
+
+![Historical GPT-5.6 evaluation](assets/eval-comparison-en.png)
+
+</details>
 
 ## Core design
 
