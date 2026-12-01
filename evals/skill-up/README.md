@@ -23,11 +23,25 @@ skill-up compare A/reports/iteration-1/result.json B/reports/iteration-1/result.
   --format html --output .eval-work/compare.html
 ```
 
-定向入口只跑有 Skill 组。它使用已有登录，为每题创建新工作区并检查 Skill 目录。它忽略环境中的 OpenAI 模型、密钥和网关覆盖。若本机另有 `~/.skill-up/credentials.yaml`，manifest 会标记其存在，比较前应核实两次实际模型服务。干净的有/无 Skill 对照还需要下方的隔离验证。已预检且未启动的同版快照可用 `--run-prepared --output <目录>` 执行。
+定向入口只跑有 Skill 组。它使用已有登录，为每题创建新工作区并检查 Skill 目录。它忽略环境中的 OpenAI 模型、密钥和网关覆盖。若本机另有 `~/.skill-up/credentials.yaml`，manifest 会标记其存在，比较前应核实两次实际模型服务。已预检且未启动的同版快照可用 `--run-prepared --output <目录>` 执行。
 
 升级 skill-up 时改 `.skill-up-version`，再跑 CI 和定向入口的 `--prepare-only`。只有安装器本身需要升级时，才更新 CI 中的固定提交和校验值。换模型只需改命令参数。
 
 1.3 的历史跑分、专用 launcher 和重判脚本可在旧提交查阅。1.4 的日常入口不依赖旧二进制、旧补丁或本机历史存档。 [1.3 评测源码](https://github.com/imbajin/goal-prompt/tree/1.3/evals/skill-up)
+
+## 什么时候跑严格 A/B
+
+想知道 Skill 有没有带来变化时，启动 Docker，在仓库根目录运行：
+
+```bash
+python3 evals/skill-up/scripts/run-paired.py
+```
+
+本次支持导入等待和导出改口两题，默认并行跑。执行默认用 `gpt-6.2-sol / medium`，换模型用 `--model`，只跑其中一题用 `--cases <用例 ID>`。语义 Judge 沿用用例配置。
+
+日常回测保持 `benchmark.enabled: false`。这条命令只在本次生成阶段传 `--baseline`，由 skill-up 0.16 对同一题跑有、无 Skill 两组。两组使用独立 Docker 工作区。语义 Judge 在另一套环境按原判据评估匿名答复和封存证据。
+
+命令会打印结果目录。用 `result.json` 看逐题两组的答复和判分，用各题目录下的 `generation`、`judge` 核对原始报告和隔离记录。每组只跑一次。有用例未通过时退出码为 `1`，运行或证据异常时为 `2`。
 
 ## 用例怎么维护
 
@@ -46,8 +60,6 @@ skill-up compare A/reports/iteration-1/result.json B/reports/iteration-1/result.
 
 ## Isolation requirements
 
-A normal run is useful during development. The recorded A/B result below was a
-manually isolated experiment, not the output of a committed one-command runner.
 A publishable with-Skill versus without-Skill comparison must satisfy these
 conditions:
 
@@ -64,8 +76,8 @@ conditions:
 6. Audit every baseline transcript. Reject the cohort if any case reads the
    target Skill or earlier target results.
 
-An operating-system sandbox is preferred because a clean `HOME` alone does not
-prevent an Agent from reading known host paths.
+The strict runner uses isolated Docker workspaces so the agents cannot read
+host paths.
 
 ## 判分职责与历史重放
 

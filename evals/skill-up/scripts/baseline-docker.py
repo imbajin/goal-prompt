@@ -3,6 +3,7 @@
 import json
 import io
 import hashlib
+import ipaddress
 import os
 from pathlib import Path
 import posixpath
@@ -12,7 +13,8 @@ import subprocess
 import sys
 import tarfile
 
-root = Path(os.environ['LUNA_CONTROL_DIR']).resolve()
+control_dir = os.environ.get('GOAL_PROMPT_PAIRED_RUNTIME') or os.environ['LUNA_CONTROL_DIR']
+root = Path(control_dir).resolve()
 spec = json.loads((root / 'isolation.json').read_text())
 real = spec['docker_binary']
 args = sys.argv[1:]
@@ -44,7 +46,7 @@ def record(kind, ident, **data):
     with (root / 'docker-events.jsonl').open('a') as f:
         f.write(json.dumps({'event': kind, 'container': ident, **data})+'\n')
 
-def skill_phase_probe(ident, installed):
+def skill_phase_probe(ident, installed, *, receipt=True):
     target=spec.get('target_skill')
     if not target:return
     require(target['path']=='/workspace/.codex/skills/goal-prompt', '目标Skill路径必须固定')
@@ -67,15 +69,52 @@ print(json.dumps(found))
     catalog='\n'.join(re.findall(r'<skills_instructions>(.*?)</skills_instructions>',text,re.S))
     names=re.findall(r'(?m)^- ([\w-]+): ',catalog)
     require(names==(['goal-prompt'] if installed else []),'runner/Judge catalog不符合隔离预期')
+    if not receipt:
+        return
     folder=root/('skill-install-audits' if installed else 'skill-cleanup-audits');folder.mkdir(exist_ok=True)
     (folder/(ident+'.json')).write_text(json.dumps({'container':ident,'files':files,'catalog_names':names,
         'catalog_sha256':hashlib.sha256(probe.stdout.encode()).hexdigest(),'model_called':False},indent=2)+'\n')
     record('skill_installed' if installed else 'skill_removed_before_judge',ident)
 
+def codex_sessions(ident):
+    # The native driver downloads a copy of these rollouts separately. Keep
+    # only identity hashes in this receipt so it can be joined to broker logs.
+    code = """import hashlib, json, pathlib, re
+sessions = []
+for path in sorted(pathlib.Path('/root/.codex/sessions').rglob('rollout-*.jsonl')):
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError('invalid session file')
+    with path.open() as file:
+        row = json.loads(file.readline(1024 * 1024))
+    metadata = row['payload']
+    if row['type'] != 'session_meta' or metadata.get('model_provider') != 'baseline-gateway':
+        raise RuntimeError('invalid session metadata')
+    def digest(key):
+        value = metadata[key]
+        if not re.fullmatch(r'[a-f0-9-]{36}', value):
+            raise RuntimeError('invalid session identity')
+        return hashlib.sha256(value.encode()).hexdigest()
+    sessions.append({'session_sha256': digest('session_id'), 'thread_sha256': digest('id')})
+print(json.dumps(sessions))
+"""
+    result = call(['exec', ident, 'python3', '-c', code])
+    require(result.returncode == 0, 'Codex session receipt failed')
+    return json.loads(result.stdout)
+
 def validate_policy():
-    require(spec['network']=='goal-prompt-luna-control-internal', '必须使用指定专用隔离网络')
+    legacy = spec['network'] == 'goal-prompt-luna-control-internal'
+    require(legacy or re.fullmatch(r'goal-prompt-ab-[a-f0-9]{24}', spec['network']), '必须使用指定专用隔离网络')
     network=call(['network','inspect',spec['network']])
-    require(network.returncode==0 and json.loads(network.stdout)[0]['Internal'] is True, '网络必须internal')
+    require(network.returncode==0, '隔离网络不存在')
+    info = json.loads(network.stdout)[0]
+    require(info['Internal'] is True and info['Driver'] == 'bridge', '网络必须为 internal bridge')
+    if not legacy:
+        require(info['Id'] == spec['network_id'], '隔离网络身份变化')
+        require(info['Containers'].get(spec['broker_id'], {}).get('IPv4Address', '').split('/')[0] == spec['broker_ip'], 'broker 不在隔离网络内')
+        require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', spec['model']), '模型 ID 格式错误')
+        require(spec['effort'] in ('none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'), '未知推理档位')
+    ip = ipaddress.IPv4Address(spec['broker_ip'])
+    require(spec['api_base_url'] == f'http://{ip}:3128/v1', 'broker 地址不匹配')
     require(spec['after_start_command']==['docker','exec','--privileged','{container_id}','/opt/baseline/lock-network.sh',spec['broker_ip']], '禁止覆盖可信网络锁命令')
     expected_tmpfs={'/tmp:rw,exec,nosuid,size=128m','/workspace:rw,nosuid,size=512m',
                     '/root/.codex:rw,nosuid,mode=700,size=256m',
@@ -83,6 +122,8 @@ def validate_policy():
     expected_env={'BASELINE_API_BASE_URL='+spec['api_base_url'],
                   *[k+'=' for k in ('HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy')],
                   'NO_PROXY=*','no_proxy=*'}
+    if not legacy:
+        expected_env.update({f"BASELINE_MODEL={spec['model']}", f"BASELINE_EFFORT={spec['effort']}"})
     values=iter(spec['create_extra_args']);seen={};tmpfs=set();environment=set()
     for option in values:
         require(option in ('--network','--cap-drop','--security-opt','--read-only','--tmpfs','--env'), '未知容器策略参数')
@@ -99,7 +140,9 @@ if not args:
 if args[0] == 'create':
     # skill-up 0.16 exposes the arm in the runtime environment. Keep it on the
     # host side so the Agent cannot infer the condition from this variable.
+    variant = None
     if is_variant_flag(5):
+        variant = args[6].partition('=')[2]
         del args[5:7]
     validate_policy()
     framework=(len(args)==9 and args[1]=='--name' and re.fullmatch(r'skill-up-[a-f0-9]{12}',args[2])
@@ -111,13 +154,18 @@ if args[0] == 'create':
         ident = result.stdout.strip()
         owned.append(ident)
         registry.write_text(json.dumps(owned)+'\n')
-        record('created', ident, image=spec['image_id'])
+        record('created', ident, image=spec['image_id'], variant=variant)
+        if variant is not None:
+            variants = root / 'variants'
+            variants.mkdir(exist_ok=True)
+            (variants / ident).write_text(variant)
     emit(result)
 elif args[0] == 'start':
     require(len(args)==2, 'start只允许一个容器ID')
     ident = args[-1]
     if ident not in owned:
         raise SystemExit('禁止启动不属于当前评测的容器')
+    validate_policy()
     result = call(args)
     if result.returncode:
         emit(result)
@@ -135,6 +183,7 @@ elif args[0] == 'start':
     require(hc['ReadonlyRootfs'] and hc['CapDrop'] == ['ALL'], 'Required evaluation invariant failed')
     require(any('no-new-privileges' in v for v in hc['SecurityOpt']), 'Required evaluation invariant failed')
     require(set(info['NetworkSettings']['Networks']) == {spec['network']}, 'Required evaluation invariant failed')
+    require(all(env.partition('=')[0] != 'SKILL_UP_VARIANT' for env in info['Config']['Env']), '分组变量对 Agent 可见')
     binds = [m for m in info['Mounts'] if m['Type'] == 'bind']
     require(not info['Mounts'] and not hc.get('VolumesFrom'), '禁止任何卷或额外挂载')
     require(not binds, '被测容器禁止任何宿主bind或凭据挂载')
@@ -151,6 +200,8 @@ elif args[0] == 'start':
     (root / 'container-audits' / (ident+'.json')).write_text(json.dumps({
         'image': info['Image'], 'readonly': hc['ReadonlyRootfs'], 'cap_drop': hc['CapDrop'],
         'security_opt': hc['SecurityOpt'], 'networks': list(info['NetworkSettings']['Networks']),
+        'source_ip': info['NetworkSettings']['Networks'][spec['network']]['IPAddress'],
+        'variant_env_hidden': True,
         'bind_mounts': [{'destination': m['Destination'], 'readonly': not m['RW']} for m in binds],
         'tmpfs': hc['Tmpfs'], 'catalog_empty': True, 'host_paths_hidden': True,
         'network_locked': True, 'model_called_by_preflight': False}, indent=2)+'\n')
@@ -159,6 +210,7 @@ elif args[0] == 'start':
 elif args[0] == 'cp' and len(args)==3 and ':' in args[1]:
     ident,source=args[1].split(':',1);target=Path(args[2])
     require(ident in owned, '下载来源必须属于本次评测')
+    require((root / 'container-audits' / (ident + '.json')).is_file(), '禁止操作未通过预检的容器')
     if source.endswith('/.'):
         result=subprocess.run([real,'exec',ident,'tar','-cf','-','-C',source[:-2],'.'],capture_output=True)
         if result.returncode:
@@ -177,6 +229,7 @@ elif args[0] == 'cp' and len(args)==3 and ':' in args[2]:
     # is writable tmpfs. Stream only the requested fixture through exec tar.
     source=args[1]; ident,target=args[2].split(':',1)
     require(ident in owned, '上传目标必须属于本次评测')
+    require((root / 'container-audits' / (ident + '.json')).is_file(), '禁止操作未通过预检的容器')
     require(target.startswith(('/workspace/','/tmp/','/root/.codex/')) or target=='/workspace', 'Required evaluation invariant failed')
     skill=spec.get('target_skill');skill_relative=None
     if skill and target.startswith(skill['path']+'/'):
@@ -220,14 +273,30 @@ elif args[0] == 'exec':
             elif key=='EVAL_EXIT_CODE':require(bool(re.fullmatch(r'-?\d+',value)), 'exit code格式错误')
         index+=2
     require(index<len(args)-1 and args[index] in owned, 'exec必须属于本批次容器')
-    # 不记录模型执行argv；实际输出由框架分别保留。
-    result=call(args)
+    require((root / 'container-audits' / (args[index] + '.json')).is_file(), '禁止操作未通过预检的容器')
+    ident = args[index]
     command=args[index+1:]
-    if result.returncode==0 and spec.get('target_skill') and command[:2]==['sh','-c']:
+    words = []
+    if len(command) == 3 and command[:2]==['sh','-c']:
         try:words=shlex.split(command[2])
         except ValueError:words=[]
+    model_call = words[:2] == ['codex', 'exec'] or (
+        words[:1] == ['cat'] and words[2:5] == ['|', 'codex', 'exec'])
+    paired = 'network_id' in spec
+    skill_available = False
+    if model_call and paired and spec.get('target_skill'):
+        recorded_variant = root / 'variants' / ident
+        require(recorded_variant.is_file(), 'native benchmark arm missing')
+        skill_available = recorded_variant.read_text() == 'with_skill'
+        skill_phase_probe(ident, skill_available, receipt=False)
+    # Do not log model argv. The native driver archives the actual outputs.
+    result=call(args)
+    if model_call and paired:
+        record('codex_returned', ident, role='agent' if spec.get('target_skill') else 'judge',
+               returncode=result.returncode, skill_available=skill_available, sessions=codex_sessions(ident))
+    if result.returncode==0 and spec.get('target_skill') and words:
         if words==['rm','-rf','--','.codex/skills/goal-prompt']:
-            skill_phase_probe(args[index],False)
+            skill_phase_probe(ident,False)
     emit(result)
 elif args[0] == 'rm':
     require(len(args)==3 and args[1]=='-f' and args[2] in owned, 'rm仅允许本批次单容器')
