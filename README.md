@@ -1,6 +1,6 @@
 # goal-prompt [![中文](https://img.shields.io/badge/-%E4%B8%AD%E6%96%87-555)](docs/README.zh-CN.md)
 
-[![Version](https://img.shields.io/badge/version-1.3-1684C7)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4--dev-1684C7)](CHANGELOG.md)
 [![Validate](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml/badge.svg)](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-D96C2C)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-2E8B57)](https://agentskills.io/)
@@ -9,10 +9,10 @@
 
 ![How goal-prompt addresses common /goal problems](assets/overview-en.png)
 
-## New in 1.3
+## New in 1.4 (unreleased)
 
-- A smaller core Skill with explicit authorization, loop feedback and milestone-review contracts.
-- Reusable skill-up 0.14 evaluation tools and a capacity-retry test fixture. The fixture does not provide or enable Desktop auto-recovery.
+- Run selected cases or the full suite with a new model on skill-up 0.16.
+- Add repository-backed cases for a staging outage and an API change confirmed mid-conversation.
 
 See the [release notes](CHANGELOG.md).
 
@@ -72,7 +72,7 @@ The agent can select the skill automatically when your request matches, or you c
 
 ## Evaluation
 
-The current development suite uses skill-up 0.14.0 with 31 cases. Results remain separate by model, frozen Skill and grading protocol.
+The 1.4 development suite uses skill-up 0.16.0 with 33 cases. The table below records earlier runs.
 
 | Model | Evidence |
 | --- | --- |

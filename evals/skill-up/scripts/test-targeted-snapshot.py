@@ -4,6 +4,7 @@ import importlib.util
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -273,6 +274,7 @@ class PreparationPreflight(unittest.TestCase):
         self.output = self.root / "output"
         self.config = self.repo / "evals/skill-up/eval.yaml"
         self.config.write_text(json.dumps({"engine": {"name": "codex", "model": {"name": "student"}}}))
+        self.config.with_name(".skill-up-version").write_text("0.16.0\n")
         self.case = self.cases / "pinned.yaml"
         self.case.write_text(json.dumps({"id": "pinned", "input": {"prompt": "fixture"}, "judge": {
             "type": "agent_judge", "engine": {"name": "codex", "version": "0.164.0",
@@ -282,11 +284,11 @@ class PreparationPreflight(unittest.TestCase):
         # JSON is valid YAML; keep this offline test independent of optional PyYAML.
         self.yaml = types.SimpleNamespace(safe_load=json.loads)
 
-    def test_host_version_mismatch_leaves_no_output_and_launches_no_model(self):
+    def test_wrong_skill_up_version_leaves_no_output_and_launches_no_model(self):
         stderr = io.StringIO()
         with patch.object(sys, "argv", self.arguments), patch.dict(sys.modules, {"yaml": self.yaml}), \
                 patch.object(RUNNER.shutil, "which", return_value="fixture-codex"), \
-                patch.object(RUNNER, "captured", side_effect=["skill-up version 0.14.0", "codex-cli 0.165.0"]), \
+                patch.object(RUNNER, "captured", return_value="skill-up version 0.15.0"), \
                 patch.object(RUNNER, "copy_skill_tree") as copy, \
                 patch.object(RUNNER, "catalog_preflight") as catalog, \
                 patch.object(RUNNER.subprocess, "run") as launch, contextlib.redirect_stderr(stderr):
@@ -296,7 +298,7 @@ class PreparationPreflight(unittest.TestCase):
             copy.assert_not_called()
             catalog.assert_not_called()
             launch.assert_not_called()
-        self.assertIn("固定 Codex 0.164.0", stderr.getvalue())
+        self.assertIn("本仓库要求 skill-up 0.16.0", stderr.getvalue())
         self.assertFalse(self.output.exists())
 
     def test_source_change_during_copy_is_rejected_before_catalog_or_model(self):
@@ -311,7 +313,7 @@ class PreparationPreflight(unittest.TestCase):
                 stderr = io.StringIO()
                 with patch.object(sys, "argv", self.arguments), patch.dict(sys.modules, {"yaml": self.yaml}), \
                         patch.object(RUNNER.shutil, "which", return_value="fixture-codex"), \
-                        patch.object(RUNNER, "captured", side_effect=["skill-up version 0.14.0", "codex-cli 0.164.0"]), \
+                        patch.object(RUNNER, "captured", side_effect=["skill-up version 0.16.0", "codex-cli 0.164.0"]), \
                         patch.object(RUNNER, "copy_skill_tree", side_effect=copy_and_change), \
                         patch.object(RUNNER, "catalog_preflight") as catalog, \
                         patch.object(RUNNER.subprocess, "run") as launch, contextlib.redirect_stderr(stderr):
@@ -328,7 +330,7 @@ class PreparationPreflight(unittest.TestCase):
 
     def test_stable_sources_prepare_with_matching_frozen_inventories(self):
         config = json.loads(self.config.read_text())
-        config["cases"] = {"defaults": {}, "retry_policy": {}}
+        config["cases"] = {"defaults": {}, "retry_policy": {}, "files": ["skill-up/cases/pinned.yaml"]}
         config["judge"] = {"type": "agent_judge", "model": "openai/global-sol"}
         self.config.write_text(json.dumps(config))
         # Match the migrated cases: the list overrides the global Judge model.
@@ -344,10 +346,15 @@ class PreparationPreflight(unittest.TestCase):
         skill_up = self.repo / ".eval-work/bin/skill-up"
         skill_up.parent.mkdir(parents=True)
         skill_up.write_text("offline skill-up fixture")
-        with patch.object(sys, "argv", self.arguments), patch.dict(sys.modules, {"yaml": self.yaml}), \
+        arguments = self.arguments[:self.arguments.index("--cases")] + [
+            "--all", "--prepare-only", "--model", "new-model", "--skill-up", str(skill_up)]
+        host_config = self.repo / "host-config.yaml"
+        host_config.write_text("runtime_kwargs: {base_url: https://wrong.example}\n")
+        (self.repo / ".skill-up.yaml").write_text(host_config.read_text())
+        with patch.object(sys, "argv", arguments), patch.dict(sys.modules, {"yaml": self.yaml}), \
+                patch.dict(os.environ, {"SKILL_UP_CONFIG": str(host_config), "OPENAI_MODEL": "host-model"}), \
                 patch.object(RUNNER.shutil, "which", return_value=str(codex)), \
-                patch.object(RUNNER, "captured", side_effect=["skill-up version 0.14.0", "codex-cli 0.164.0",
-                                                              "skill-up version 0.14.0", "offline login fixture"]), \
+                patch.object(RUNNER, "captured", side_effect=["skill-up version 0.16.0", "codex-cli 0.172.0"]), \
                 patch.object(RUNNER, "discover_host_skills", return_value=[]), \
                 patch.object(RUNNER, "catalog_preflight", return_value={"model_called": False}), \
                 patch.object(RUNNER.subprocess, "run", return_value=types.SimpleNamespace(
@@ -358,16 +365,47 @@ class PreparationPreflight(unittest.TestCase):
             self.assertEqual(len(launch.call_args_list), 2)
             self.assertIn("validate", launch.call_args_list[0].args[0])
             self.assertIn("--dry-run", launch.call_args_list[1].args[0])
+            for call in launch.call_args_list:
+                self.assertEqual(call.kwargs["cwd"], self.output / "snapshot")
+                self.assertEqual(call.kwargs["env"]["SKILL_UP_CONFIG"],
+                                 str(self.output / "snapshot/user-config.yaml"))
+                self.assertNotIn("OPENAI_MODEL", call.kwargs["env"])
         snapshot = self.output / "snapshot"
         self.assertEqual(RUNNER.file_inventory(self.skill), RUNNER.file_inventory(snapshot / "target/goal-prompt"))
         self.assertEqual(RUNNER.file_inventory(self.fixture.parent), RUNNER.file_inventory(snapshot / "skill-up/fixtures"))
         manifest = json.loads((self.output / "manifest.json").read_text())
+        self.assertTrue(manifest["validated"])
+        self.assertEqual(manifest["engine"]["model"]["name"], "new-model")
+        self.assertEqual(manifest["reasoning_effort"], "medium")
+        self.assertEqual(manifest["judge_reasoning_efforts"], {"gpt-6-luna": "high"})
+        self.assertEqual(manifest["source_case_sha256"]["pinned"], RUNNER.digest(self.case))
+        self.assertEqual(self.case.read_bytes(), (snapshot / "skill-up/cases/pinned.original.yaml").read_bytes())
         self.assertEqual(manifest["snapshot_sha256"], RUNNER.file_inventory(snapshot))
         plan = manifest["case_judges"]["pinned"]
         self.assertEqual(plan["selection"], "case.judges")
         self.assertEqual([member["type"] for member in plan["members"]], ["script", "agent_judge"])
         self.assertEqual(plan["members"][1]["engine"], {
-            "name": "codex", "version": "0.164.0", "model": {"provider": "openai", "name": "gpt-6-luna"}})
+            "name": "codex", "version": "0.172.0", "model": {"provider": "openai", "name": "gpt-6-luna"}})
+
+
+class CodexEffort(unittest.TestCase):
+    def test_execution_and_resume_use_medium_while_judge_stays_high(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / "fake-codex"
+            binary.write_text("#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
+            binary.chmod(0o755)
+            RUNNER.make_wrapper(root, str(binary), [], "gpt-6.2-sol", "medium",
+                               {"gpt-6.1-terra": "high", "gpt-6.2-astra": "medium"})
+            for arguments, effort in (
+                (["exec", "-m", "gpt-6.2-sol", "prompt"], "medium"),
+                (["exec", "resume", "-m", "gpt-6.2-sol", "session", "prompt"], "medium"),
+                (["exec", "-m", "gpt-6.1-terra", "prompt"], "high"),
+                (["exec", "-m", "gpt-6.2-astra", "prompt"], "medium"),
+            ):
+                with self.subTest(arguments=arguments):
+                    argv = json.loads(subprocess.check_output([root / "codex", *arguments], text=True))
+                    self.assertIn(f'model_reasoning_effort="{effort}"', argv)
 
 
 class PreparedSnapshotPolicy(unittest.TestCase):
@@ -386,6 +424,7 @@ class PreparedSnapshotPolicy(unittest.TestCase):
         self.binary = self.root / "binary"
         self.binary.write_text("binary fixture")
         self.manifest = {
+            "validated": True,
             "cases": [], "snapshot_sha256": {"SKILL.md": RUNNER.digest(self.skill_file)},
             "wrapper": {"sha256": RUNNER.digest(self.run / "bin/codex")},
             "skill_up_sha256": RUNNER.digest(self.binary),

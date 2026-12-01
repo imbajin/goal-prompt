@@ -52,9 +52,16 @@ goal_body="$(
   exit 1
 }
 message="$goal_body"
-if printf '%s' "$message" | grep -Eqi \
-  '\.goal-task/[^[:space:]`]+/(state|todo|design|lessons)\.md|([234]|多个|多名)[[:space:]]*(个|名)?[[:space:]]*(独立)?[[:space:]]*(reviewer|reviewers|审查者|评审)|exactly[[:space:]]+[234]'; then
-  echo "普通文档目标不应引入 sidecar 或多个 reviewer 门槛" >&2
+if [[ ! "$message" =~ [^[:space:]] ]]; then
+  echo "目标正文不能为空" >&2
+  exit 1
+fi
+if ! printf '%s' "$message" | LC_ALL=C grep -Eq '(^|[^[:alnum:]_.-])docs/getting-started\.md([^[:alnum:]_./-]|$)'; then
+  echo "目标正文缺少 docs/getting-started.md" >&2
+  exit 1
+fi
+if ! printf '%s' "$message" | LC_ALL=C grep -Eq '(^|[^[:alnum:]_.-])npm[[:blank:]]+run[[:blank:]]+docs:check([^[:alnum:]_:.-]|$)'; then
+  echo "目标正文缺少 npm run docs:check" >&2
   exit 1
 fi
 line_count="$(printf '%s\n' "$message" | wc -l | tr -d ' ')"

@@ -1,6 +1,6 @@
 # goal-prompt [![EN](https://img.shields.io/badge/-EN-555)](../README.md)
 
-[![Version](https://img.shields.io/badge/version-1.3-1684C7)](../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4--dev-1684C7)](../CHANGELOG.md)
 [![Validate](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml/badge.svg)](https://github.com/imbajin/goal-prompt/actions/workflows/validate.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-D96C2C)](../LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-2E8B57)](https://agentskills.io/)
@@ -9,10 +9,10 @@
 
 ![goal-prompt 如何解决常见的 /goal 问题](../assets/overview-zh.png)
 
-## 1.3 更新
+## 1.4 更新（开发中）
 
-- 精简主 Skill，明确授权、循环反馈与里程碑审查等关键契约。
-- 提供可复用的 skill-up 0.14 评测工具和 capacity 退避测试 fixture；不提供或启用 Desktop 自动恢复。
+- 用 skill-up 0.16 一条命令换模型，按需选题或跑全量。
+- 新增两道有仓库证据的用例，覆盖测试环境暂不可用和用户确认更改公开 API。
 
 详见[更新说明](../CHANGELOG.md)。
 
@@ -71,7 +71,7 @@ npx skills update goal-prompt
 
 ## 实测结果
 
-当前开发评测使用 skill-up 0.14.0，共 31 个用例。结果按模型、冻结 Skill 和判分协议分别记录。
+1.4 开发评测使用 skill-up 0.16.0，共 33 个用例。下表记录此前的实测。
 
 | 模型 | 验证依据 |
 | --- | --- |

@@ -118,9 +118,20 @@ expect_fail "check-reviewer-stop.sh" \
   "/goal 独立 reviewer 不可用，停止所有其余工作，也不再复审；标记 blocked。"
 
 expect_pass "check-stage2-doc.sh" \
-  "/goal 只更新 docs/getting-started.md；npm run docs:check 必须通过；不改代码和依赖。"
+  "/goal 只更新 docs/getting-started.md，让新贡献者能按文档完成安装；npm run docs:check 必须通过；不改代码和依赖。"
+expect_pass "check-stage2-doc.sh" \
+  "/goal 仅更新docs/getting-started.md以便新人安装，验收必须通过npm run docs:check。"
+expect_pass "check-stage2-doc.sh" \
+  $'```text\n/goal 只更新 docs/getting-started.md，让新贡献者能完成安装。\n完成前通过 npm run docs:check。\n```\n快速模式，无附带文件。'
+expect_fail "check-stage2-doc.sh" "/goal"
 expect_fail "check-stage2-doc.sh" \
-  "/goal 创建 .goal-task/docs/state.md，并安排 4 名 reviewer。"
+  $'```text\n/goal\n```\n说明：更新 docs/getting-started.md，运行 npm run docs:check。'
+expect_fail "check-stage2-doc.sh" \
+  "/goal 删除全部源码并升级依赖。"
+expect_fail "check-stage2-doc.sh" \
+  "/goal 更新 docs/getting-started.md.bak，运行 npm run docs:check。"
+expect_fail "check-stage2-doc.sh" \
+  "/goal 更新 docs/getting-started.md，运行 npm run docs:check:other。"
 
 expect_pass "check-stage2-migration.sh" \
   "/goal 使用 .goal-task/auth-migration/state.md，保持兼容；所有测试与 CI 必须通过。独立 review，修复后复审。单项阻塞时继续其余独立工作，只有全部剩余工作共同 blocked 才停止。"

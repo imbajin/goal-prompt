@@ -23,6 +23,15 @@ def require(condition, message):
     if not condition:
         raise RuntimeError(message)
 
+def is_variant_flag(index):
+    if index + 1 >= len(args) or args[index] != "--env":
+        return False
+    key, _, value = args[index + 1].partition("=")
+    if key != "SKILL_UP_VARIANT":
+        return False
+    require(value in ("with_skill", "without_skill"), "未知 skill-up 分组")
+    return True
+
 def call(argv):
     return subprocess.run([real, *argv], capture_output=True, text=True)
 
@@ -88,6 +97,10 @@ def validate_policy():
 if not args:
     raise SystemExit('缺少 Docker 命令')
 if args[0] == 'create':
+    # skill-up 0.16 exposes the arm in the runtime environment. Keep it on the
+    # host side so the Agent cannot infer the condition from this variable.
+    if is_variant_flag(5):
+        del args[5:7]
     validate_policy()
     framework=(len(args)==9 and args[1]=='--name' and re.fullmatch(r'skill-up-[a-f0-9]{12}',args[2])
                and args[3:]==['--workdir','/workspace','--entrypoint','sleep',spec['image_id'],'infinity'])
@@ -194,6 +207,9 @@ elif args[0] == 'exec':
     index=1
     while index<len(args) and args[index].startswith('-'):
         require(args[index] in ('--workdir','--env') and index+1<len(args), '禁止覆盖exec权限或运行身份')
+        if is_variant_flag(index):
+            del args[index:index + 2]
+            continue
         if args[index]=='--workdir':require(args[index+1] in ('/workspace','/'), '工作目录仅允许容器workspace或原生CLI安装根目录')
         else:
             key,separator,value=args[index+1].partition('=')

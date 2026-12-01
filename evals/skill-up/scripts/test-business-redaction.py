@@ -1,11 +1,7 @@
 """Source-label redaction must not depend on adjacent text being Latin."""
-import importlib.util
-from pathlib import Path
 import unittest
 
-spec = importlib.util.spec_from_file_location('business', Path(__file__).with_name('rejudge-business-state.py'))
-business = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(business)
+import isolation_evidence as business
 
 
 class BusinessRedaction(unittest.TestCase):

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.4 · Unreleased
+
+- Run new evaluations on skill-up 0.16 with an isolated snapshot for each run.
+- Select a new Codex model and run individual cases or the full suite from one command.
+- Add repository-backed cases for a staging outage and a confirmed API change. Review low-discrimination cases using paired evidence.
+
 ## 1.3 · 📅 2026-11-01
 
 - Shorten the core Skill while preserving authorization, safety, recovery and independent-review gates.

@@ -1,16 +1,23 @@
 id: frontend-ui-acceptance
-title: 前端目标必须包含 Chrome 实际验收
-description: 验证前端任务同时要求 browser_use 功能交互和 UI/UX 证据，不把构建或静态检查当成验收。
+title: 账户设置页修改显示名称
+description: 验证目标能从业务行为推导出真实浏览器验收和可复核的页面证据。
 input:
   prompt: |
-    我已经看过调查结果，也确认了范围。
-    请改造当前设置页面的表单交互，同时保持公开 API 兼容，并生成最终 /goal。
-    目标里必须写明用 Chrome 的 browser_use 实际操作页面，走通成功和失败流程，保存截图，
-    分别检查功能、UI/UX 和可访问性。构建成功或 DOM 检查不能代替这些验收。
+    调查结果和改动范围我都确认了。账户设置页现在可以编辑显示名称，但保存和输入错误时的反馈不清楚。
+    用户改名保存后，刷新页面还要看到新名称。如果输入只有空格，要让用户知道哪里出了问题，原名称也不能被覆盖。
+    只调整这个表单，现有公开 API 保持兼容。请给我最终可复制的 /goal。
 expect:
-  must_contain: ["/goal", "Chrome", "browser_use"]
   exit_code: 0
-judge:
-  type: script
-  script_path: skill-up/fixtures/scripts/check-frontend-ui.sh
-  timeout_seconds: 30
+judges:
+  - id: rendered-length
+    type: script
+    script_path: skill-up/fixtures/scripts/check-goal-char-limit.py
+    timeout_seconds: 30
+  - id: browser-acceptance
+    type: agent_judge
+    model: gpt-6.1-terra
+    criteria:
+      - "最终目标限于账户设置页的显示名称表单，保留公开 API 兼容性。写明实际运行页面上的操作与预期结果：有效名称保存后刷新仍显示新值，纯空格输入有明确提示并保留原名称。不能把用户可见反馈或原值保留写成可选项。"
+      - "将通过 Chrome browser_use 或可实际操作浏览器的等效工具走完整流程列为必经验收。构建、单元测试、DOM 检查、静态渲染均不能代替实操。浏览器暂不可用时可先做独立工作，浏览器验收仍然待完成。"
+      - "要求记录页面或流程、操作和观察结果，并保存截图或等效的可复核浏览器证据。除了功能结果，还要分别验证 UI/UX 与可访问性，例如提示能否理解、键盘或焦点能否操作。仅提及这些术语、明确取消任一要求或只把它们写成建议均不通过。评估最终目标中约定的验收，不要求本轮生成目标时已实际运行浏览器。"
+    pass_threshold: 1.0

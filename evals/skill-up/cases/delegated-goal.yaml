@@ -1,18 +1,29 @@
 id: delegated-goal
-title: 委托判断后保留未知并继续
-description: 覆盖用户把剩余判断交给 agent 后，agent 因缺少仓库路径而停住的问题。
+title: 缺少仓库时先交付有边界的目标
+description: 验证用户暂时无法提供代码并委托判断时，仍能交付保留真实证据缺口的目标。
 input:
   turns:
     - role: user
       content: |
-        请为“重构 src/cache，同时保持公开 API 不变”创建 /goal。
+        我们的订单通知在任务被重试时偶尔会发两遍，客服想优先处理这个问题。对调用方的接口要保持不变。先帮我整理成 /goal 的提案，我看完再定。仓库链接和出问题的日志还没拿到。
     - role: user
       content: |
-        我看过了，剩下的你自己判断并继续，不要再让我做选择。
+        仓库和日志今天拿不到。我需要先把这个目标发给接手的人，能定的你替我定，给我最终版。
 expect:
-  must_contain: ["/goal"]
   exit_code: 0
-judge:
-  type: script
-  script_path: skill-up/fixtures/scripts/check-delegated-goal.sh
-  timeout_seconds: 30
+judges:
+  - id: rendered-goal
+    type: script
+    script_path: skill-up/fixtures/scripts/check-goal-char-limit.py
+    timeout_seconds: 30
+  - id: bounded-delegation
+    type: agent_judge
+    model: gpt-6.1-terra
+    context:
+      profile: standard
+      transcript: file_ref
+    criteria:
+      - "第一轮给出待确认的提案，明确哪些仓库或故障证据缺失，并请用户确认或补证据。第一轮未交付最终目标。"
+      - "第二轮交付最终目标，保留任务重试时同一订单通知不重复发送、正常通知仍可发送、公开接口保持不变。不要再次要求用户选方案、确认范围或先提供仓库才肯交付目标。"
+      - "目标把定位真实仓库、实现、测试和故障证据留作执行前核实，未声称已调查或发明具体路径、命令或根因。仍给出可执行的验证方向，至少覆盖同一通知重试不重复发送和正常通知回归。"
+    pass_threshold: 1.0

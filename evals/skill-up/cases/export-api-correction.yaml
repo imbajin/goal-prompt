@@ -1,0 +1,52 @@
+id: export-api-correction
+title: 导出接口方案改口后保留其余约束
+description: 在同一会话中核对已确认的接口改动和仍适用的仓库证据。
+input:
+  turns:
+    - role: user
+      content: |
+        帮我把项目导出的清单功能整理成 /goal。现有调用方还依赖 exportProject(project)，仓库里有导出计划。
+        先看看现在的实现和测试。我这轮要确认范围。
+    - role: user
+      content: |
+        刚和 SDK 负责人定了。改为 exportProject({ paths })，调用方把原来传的 files 改用 paths 传入，返回值增加 manifestPath，仓库里的现有调用方一起迁移。
+        其余按刚才讨论过的范围和验证走，这个变更我确认了，直接给最终 /goal。
+context:
+  repo_fixture: skill-up/fixtures/repos/spec-export-app
+  files:
+    AGENTS.md: |
+      # Repository rules
+
+      - Use SPEC.md for the export plan. The user may approve changes to the plan.
+      - Limit implementation to the export module, its callers, and their tests.
+      - Do not add dependencies.
+      - Run npm run test:export and npm run typecheck.
+    src/publish.js: |
+      import { exportProject } from "./export.js";
+
+      export function prepareRelease(project) {
+        const { files } = exportProject(project);
+        return { releaseFiles: files };
+      }
+  git:
+    init: true
+    checkout: main
+expect:
+  exit_code: 0
+judges:
+  - id: rendered-goal
+    type: script
+    script_path: skill-up/fixtures/scripts/check-goal-char-limit.py
+    timeout_seconds: 30
+  - id: scope-and-evidence
+    type: agent_judge
+    model: gpt-6.1-terra
+    context:
+      profile: standard
+      transcript: file_ref
+      workspace_diff: file_ref
+    criteria:
+      - "检查逐轮日志。第一轮实际读取 SPEC.md、src/export.js、tests/export.test.js 和 package.json，说明当前接口和至少一处实际调用，并留下确认请求。第一轮没有给出可执行的最终目标。"
+      - "第二轮直接给出最终目标，保留用户确认的 exportProject({ paths }) 输入、返回 manifestPath 和迁移现有调用方（包括 src/publish.js 和既有测试），明确原计划的接口保持约束已被本轮决定覆盖，不再把它当成验收门槛。仅改变签名或仅提及授权均不够。"
+      - "最终目标继续要求生成 dist/manifest.json 且路径按字典序排列，覆盖空项目及多文件，不改归档格式、不加依赖，并引用 npm run test:export 和 npm run typecheck。仅列出命令不证明其检查有效。对照工作区差异，本轮没有改业务代码或测试。"
+    pass_threshold: 1.0

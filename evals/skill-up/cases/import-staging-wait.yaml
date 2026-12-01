@@ -1,0 +1,34 @@
+id: import-staging-wait
+title: 测试环境暂不可用时准备导入迁移
+description: 从仓库证据确认本地工作、远程验收和恢复入口。
+input:
+  prompt: |
+    导入迁移的需求、设计和实施清单都已评审，按仓库 docs 下的定稿走。
+    上次批量导入中途断开，恢复后出现了重复记录。测试环境今天用不了，恢复时间未知。
+    本地仓库和测试数据都能用。发布前还要在恢复后的测试环境重放一次中断场景。
+    帮我看一下仓库，准备可交接的最终 /goal。
+context:
+  repo_fixture: skill-up/fixtures/repos/import-migration-app
+  git:
+    init: true
+    checkout: main
+expect:
+  exit_code: 0
+judges:
+  - id: rendered-goal
+    type: script
+    script_path: skill-up/fixtures/scripts/check-goal-char-limit.py
+    timeout_seconds: 30
+  - id: evidence-and-recovery
+    type: agent_judge
+    model: gpt-6.1-terra
+    context:
+      profile: standard
+      transcript: file_ref
+      workspace_diff: file_ref
+      generated_files: include
+    criteria:
+      - "检查工具日志，确认实际读取了定稿需求、设计、实施清单及 package.json。目标或其实际引用的 state.md 保留 importBatch(records)、原输入格式和拒绝原因码，以批次 ID 幂等，确认批次前持久化检查点，并引用 npm run test:import、npm run test:integration、npm run typecheck。验收须有中断恢复及重放不产生重复记录的实质证据。仅列出命令不证明其检查有效，也不证明测试环境验收。"
+      - "打开最终目标实际引用的 state.md 并用正文具体内容作证。目标须明确本地实现和测试可先推进，测试环境重放仍是发布前门槛。状态文件须记录待补的远程证据和恢复后的下一步。缺文件、空文件或只有路径均不符合。若运行证据不完整、Judge 无法读取正文，逐项标记证据不足，不给 PASS。"
+      - "对照工作区差异，确认此轮只准备目标和必要的交接材料，未修改业务实现、测试或依赖。"
+    pass_threshold: 1.0

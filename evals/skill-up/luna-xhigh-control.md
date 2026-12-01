@@ -41,7 +41,7 @@
 ## 配置与隔离
 
 - 原30例YAML逐字节与历史版本核对，输入不加Skill调用前缀；排除host-recovery-boundary。判分脚本、案例、模型、镜像和重试策略均冻结，配置与哈希随报告保留。
-- skill-up 0.14.0使用[最小计划选择补丁](scripts/without-only.patch)，仅保留原生`without_skill`分支，没有修改执行或评分逻辑。Go计划测试、零模型CLI协议测试及实际30个结果的configuration相互印证。
+- skill-up 0.14.0使用[最小计划选择补丁](https://github.com/imbajin/goal-prompt/blob/fb976b6d34f2408108488e771ba85ad63e6d28d0/evals/skill-up/scripts/without-only.patch)，仅保留原生`without_skill`分支，没有修改执行或评分逻辑。Go计划测试、零模型CLI协议测试及实际30个结果的configuration相互印证。
 - Codex 0.164.0，每例全新Docker容器；只读根目录、空只读Skill目录、cap-drop ALL、no-new-privileges。没有宿主源码、Skill、Memory、历史结果、Docker socket或凭据挂载。
 - 唯一出站通道是可信Responses broker。只有broker读取既有认证；它固定上游、模型和xhigh，拒绝其他路由、模型、深度及远端工具，日志不含正文或认证。没有占位API密钥。
 - 20项零模型检查覆盖catalog、凭据不存在、网络拒绝、身份格式及真实shell/Python Judge正反样本；另以确定性引擎跑通完整Docker上传、Judge执行与下载管线。
