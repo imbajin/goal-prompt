@@ -72,14 +72,15 @@ The agent can select the skill automatically when your request matches, or you c
 
 ## Evaluation
 
-The 1.4 development suite uses skill-up 0.16.0 with 33 cases. The table below records earlier runs.
+The 1.4 development suite uses skill-up 0.16.0 with 33 cases. Each result applies to the model, snapshot, and grading configuration used for that run.
 
 | Model | Evidence |
 | --- | --- |
-| GPT-6.1 Sol / high | [Targeted with-Skill tests](evals/skill-up/gpt61-refresh.md) cover 17 unique cases across snapshots. Judge errors were replayed on original outputs; this is not a single final-bundle 17/17 result. |
+| GPT-6.1 Sol / high, skill-up 0.16 | The frozen 1.4 suite ran without Skill. 11 of 33 cases passed and 22 failed. [Case results and failure reasons](https://github.com/imbajin/goal-prompt/pull/6#gpt-61-sol-无-skill-全量回测). |
+| GPT-6.1 Sol / high, skill-up 0.14 | [Targeted with-Skill tests](evals/skill-up/gpt61-refresh.md) covered 17 unique cases across snapshots. Checker errors were replayed on the original outputs. |
 | GPT-6 Luna / xhigh | [Isolated with/without cohorts and small version comparisons](docs/luna-xhigh-trial.md) retain original failures and local rejudges. Selected pairs improved loop-feedback contract retention; downstream execution remains untested. |
 
-The migration semantic Judge remains `uncalibrated`; CI checks routing and receipt consistency, not semantic accuracy. Full 6.1 and clean without-Skill regression remain TODO. Claude Code installation is checked, but live runtime evaluation is skipped for 1.3. See the [evaluation guide](evals/skill-up/README.md) and [recovery boundaries](docs/goal-recovery.md).
+The migration semantic Judge remains `uncalibrated`. CI checks configuration, routing, and evidence receipts. A full with-Skill run against the same 1.4 snapshot is still pending. Claude Code installation is checked, with live runtime evaluation skipped for 1.3. See the [evaluation guide](evals/skill-up/README.md) and [recovery boundaries](docs/goal-recovery.md).
 
 <details>
 <summary>Historical GPT-5.6 results</summary>
