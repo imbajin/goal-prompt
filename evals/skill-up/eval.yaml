@@ -36,6 +36,8 @@ cases:
     - skill-up/cases/delegated-judgment.yaml
     - skill-up/cases/no-fabrication.yaml
     - skill-up/cases/fast-small-task.yaml
+    - skill-up/cases/maintenance-window-scope.yaml
+    - skill-up/cases/deep-prompt-sections.yaml
     - skill-up/cases/deep-compression-gates.yaml
     - skill-up/cases/goal-char-limit.yaml
     - skill-up/cases/repository-rule-conflict.yaml

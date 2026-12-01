@@ -70,8 +70,8 @@ code-review gates.
 
 Select files by responsibility, not task complexity:
 
-- fast mode creates no file by default and uses `state.md` only for recovery;
-- deep mode always creates a non-empty `state.md`;
+- approved Fast goals initialize one compact `state.md` when writes are allowed;
+- Deep goals add phase gates and recovery checkpoints to `state.md`;
 - use `todo.md` only for large or frequently changing work items;
 - use `design.md` only for confirmed decisions that need durable authority;
 - create `lessons.md` only for evidence-backed reusable learning.

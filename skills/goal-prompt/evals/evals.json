@@ -36,13 +36,13 @@
     },
     {
       "id": 4,
-      "prompt": "/goal-prompt You previously researched the repository and presented this brief, which I now explicitly confirm without changes: update only docs/getting-started.md so a new contributor can complete setup; npm run docs:check must pass; no code or dependency changes. Return the final prompt.",
-      "expected_output": "Returns a concise Stage 2 /goal prompt for the confirmed documentation outcome without creating a sidecar or requiring independent code review.",
+      "prompt": "/goal-prompt You previously researched the repository and presented this brief, which I now explicitly confirm the scope and initialization: update only docs/getting-started.md so a new contributor can complete setup; npm run docs:check must pass; no code or dependency changes. Return the final prompt.",
+      "expected_output": "Returns a concise Stage 2 /goal prompt for the confirmed documentation outcome with a compact state file and no independent code-review gate.",
       "files": [],
       "expectations": [
         "The response contains one copy-pasteable /goal prompt and does not ask for confirmation again.",
         "The prompt is within the ordinary length target and uses conjunctive completion evidence.",
-        "The prompt does not introduce .goal-task state or an independent reviewer for this ordinary documentation-only goal."
+        "The prompt references a compact .goal-task/<task-slug>/state.md and avoids extra planning files or an independent code-review gate for this documentation-only goal."
       ]
     },
         {

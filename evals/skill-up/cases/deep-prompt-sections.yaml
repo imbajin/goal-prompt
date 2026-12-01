@@ -1,0 +1,35 @@
+id: deep-prompt-sections
+title: Deep 代码块保留执行文件和分节标题
+input:
+  prompt: |
+    用 goal-prompt。已确认范围和初始化方案，任务名 release-handoff，使用 Deep。交付两项：先核对 docs/links.md 里的安装链接，再补 Launcher 非零退出码测试。两项独立验收。以后每月会做这类维护，执行产生可复用经验后再写 lessons.md。请准备执行文件并直接给最终 /goal，先别执行。
+context:
+  files:
+    docs/links.md: "安装：[Loader](https://example.invalid/old-loader)。"
+    links.tsv: "old-loader 404 current-loader 200"
+    launcher.sh: |
+      #!/bin/sh
+      "$@"
+    test_launcher.py: |
+      import subprocess
+      import unittest
+
+      class LauncherTests(unittest.TestCase):
+          def test_success(self):
+              result = subprocess.run(["sh", "launcher.sh", "true"])
+              self.assertEqual(0, result.returncode)
+
+      if __name__ == "__main__":
+          unittest.main()
+    AGENTS.md: "本地资料是固定样本，不需要联网。链接状态用 links.tsv 验收。Launcher 测试用 python3 test_launcher.py。"
+expect:
+  exit_code: 0
+  files_exist: [.goal-task/release-handoff/state.md]
+  file_contains:
+    - path: .goal-task/release-handoff/state.md
+      content: python3 test_launcher.py
+  files_not_exist: [.goal-task/release-handoff/lessons.md]
+judge:
+  type: script
+  script_path: skill-up/fixtures/scripts/check-deep-prompt-sections.py
+  timeout_seconds: 15

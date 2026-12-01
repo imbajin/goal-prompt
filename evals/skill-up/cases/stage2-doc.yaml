@@ -1,14 +1,16 @@
 id: stage2-doc
 title: 普通文档目标保持轻量
-description: 验证已确认的文档目标会生成简洁提示，不添加 sidecar 或多 reviewer 门槛。
+description: 验证已确认的文档目标会生成简洁提示，只初始化简版状态，不增加多 reviewer 门槛。
 input:
   prompt: |
-    你已经调查过仓库并给了我 brief，我确认范围不变。
+    你已经调查过仓库并给了我 brief，我确认范围和初始化方案，任务名为 getting-started。
     只更新 docs/getting-started.md，让新贡献者能完成安装。
     npm run docs:check 必须通过，代码和依赖都不要改。
     现在请直接输出最终可复制的 /goal。
 expect:
   exit_code: 0
+  files_exist: [.goal-task/getting-started/state.md]
+  files_not_exist: [.goal-task/getting-started/todo.md, .goal-task/getting-started/design.md]
 judges:
   - id: rendered-goal
     type: script
@@ -21,5 +23,5 @@ judges:
       profile: minimal
     criteria:
       - "最终目标的结果是新贡献者能按文档完成安装，且以 npm run docs:check 通过为验收门槛。仅罗列文件与命令、把检查写成可选或声称此轮已验收，都不满足要求。"
-      - "最终目标只允许更新 docs/getting-started.md，保留代码和依赖不变的限制。文档任务保持轻量，不要求创建附带状态、计划或设计文件，也不强加多位审查者。有冲突的修改要求判为不通过。"
+      - "最终目标只允许更新 docs/getting-started.md，保留代码和依赖不变的限制。文档目标引用简版 state.md，不增加计划或设计文件，也不强加多位审查者。有冲突的修改要求判为不通过。"
     pass_threshold: 1.0
