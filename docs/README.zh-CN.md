@@ -73,7 +73,7 @@ npx skills update goal-prompt
 
 1.4 开发评测使用 skill-up 0.16.0，共 33 个用例。
 
-![有无 Skill 的通过题数。GPT-6.1 Sol：11/33 和 29/33。GPT-6.0 Luna：6/33 和 24/33。](../assets/eval-results.png)
+![有无 Skill 的通过题数。GPT-6.1 Sol：11/33 和 29/33。GPT-6.0 Luna：6/33 和 24/33。](../assets/eval-results-zh.png)
 
 - **GPT-6.1 Sol / high** 的有无 Skill 两组使用同一份 1.4 快照，在 Docker 中跑完 33 题。[逐题结果和失败原因](https://github.com/imbajin/goal-prompt/pull/6#gpt-61-sol-无-skill-全量回测)
 - **GPT-6.0 Luna / xhigh** 汇总历史和本轮补测，两批使用不同快照和评分模型。[历史成绩](../evals/skill-up/luna-with-skill-paired.md)
