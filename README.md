@@ -72,15 +72,14 @@ The agent can select the skill automatically when your request matches, or you c
 
 ## Evaluation
 
-The 1.4 development suite uses skill-up 0.16.0 with 33 cases. Each result applies to the model, snapshot, and grading configuration used for that run.
+The 1.4 development suite uses skill-up 0.16.0 with 33 cases.
 
-| Model | Evidence |
-| --- | --- |
-| GPT-6.1 Sol / high, skill-up 0.16 | The frozen 1.4 suite ran without Skill. 11 of 33 cases passed and 22 failed. [Case results and failure reasons](https://github.com/imbajin/goal-prompt/pull/6#gpt-61-sol-无-skill-全量回测). |
-| GPT-6.1 Sol / high, skill-up 0.14 | [Targeted with-Skill tests](evals/skill-up/gpt61-refresh.md) covered 17 unique cases across snapshots. Checker errors were replayed on the original outputs. |
-| GPT-6 Luna / xhigh | [Isolated with/without cohorts and small version comparisons](docs/luna-xhigh-trial.md) retain original failures and local rejudges. Selected pairs improved loop-feedback contract retention; downstream execution remains untested. |
+![Cases passed without and with Skill. GPT-6.1 Sol: 11/33 and 29/33. GPT-6.0 Luna: 6/33 and 24/33.](assets/eval-results.png)
 
-The migration semantic Judge remains `uncalibrated`. CI checks configuration, routing, and evidence receipts. A full with-Skill run against the same 1.4 snapshot is still pending. Claude Code installation is checked, with live runtime evaluation skipped for 1.3. See the [evaluation guide](evals/skill-up/README.md) and [recovery boundaries](docs/goal-recovery.md).
+- **GPT-6.1 Sol / high** ran both groups in Docker against the same frozen 1.4 snapshot. [Case results and failure reasons](https://github.com/imbajin/goal-prompt/pull/6#gpt-61-sol-无-skill-全量回测).
+- **GPT-6.0 Luna / xhigh** combines historical and supplemental runs with different snapshots and judges. [Historical results](evals/skill-up/luna-with-skill-paired.md).
+
+The migration semantic judge remains `uncalibrated`. CI checks configuration, routing, and evidence receipts. See the [evaluation guide](evals/skill-up/README.md) and [recovery boundaries](docs/goal-recovery.md).
 
 <details>
 <summary>Historical GPT-5.6 results</summary>

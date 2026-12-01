@@ -71,18 +71,23 @@ npx skills update goal-prompt
 
 ## 实测结果
 
-1.4 开发评测使用 skill-up 0.16.0，共 33 个用例。下表记录此前的实测。
+1.4 开发评测使用 skill-up 0.16.0，共 33 个用例。
 
-| 模型 | 验证依据 |
-| --- | --- |
-| GPT-6.1 Sol / high | [with-Skill 定向实测](../evals/skill-up/gpt61-refresh.md)跨快照覆盖 17 个唯一案例；判分误报使用原输出重判，不是最终版本的一次 17/17 全通过。 |
-| GPT-6 Luna / xhigh | [隔离对照与小规模版本比较](luna-xhigh-trial.md)保留原始失败和局部重判。选定案例的循环反馈契约保留改善，后续执行仍未验证。 |
+![有无 Skill 的通过题数。GPT-6.1 Sol：11/33 和 29/33。GPT-6.0 Luna：6/33 和 24/33。](../assets/eval-results.png)
 
-迁移语义 Judge 仍标为 `uncalibrated`，CI 只检查评分路由及回执一致性，不证明语义判分正确。完整 6.1 与干净的 without-Skill 全量仍待补；Claude Code 已检查安装，1.3 跳过实机行为测试。详见[评测说明](../evals/skill-up/README.md)和[恢复边界](goal-recovery.md)。
+- **GPT-6.1 Sol / high** 的有无 Skill 两组使用同一份 1.4 快照，在 Docker 中跑完 33 题。[逐题结果和失败原因](https://github.com/imbajin/goal-prompt/pull/6#gpt-61-sol-无-skill-全量回测)
+- **GPT-6.0 Luna / xhigh** 汇总历史和本轮补测，两批使用不同快照和评分模型。[历史成绩](../evals/skill-up/luna-with-skill-paired.md)
 
-**历史 5.6 结果**使用 skill-up 0.9.1：同一 Luna high 模型，without Skill 为 6/30，with Skill 为 24/30，基线另有一次超时 ERROR；Sol high with Skill 为 28/30。这些冻结成绩包含旧判分器，不代表当前 1.3 的完整复测。
+迁移语义评分仍标为 `uncalibrated`。CI 检查配置、评分路由和回执一致性。详见[评测说明](../evals/skill-up/README.md)和[恢复边界](goal-recovery.md)。
+
+<details>
+<summary>历史 GPT-5.6 成绩</summary>
+
+使用 skill-up 0.9.1 和早期评分规则。GPT-5.6 Luna / high 无 Skill 通过 6/30，有 Skill 通过 24/30，无 Skill 组另有一次超时。GPT-5.6 Sol / high 有 Skill 通过 28/30。
 
 ![历史 GPT-5.6 评测，非 1.3 完整复测](../assets/eval-comparison-zh.png)
+
+</details>
 
 ## 核心设计
 
