@@ -67,7 +67,9 @@ pause is handled under the host pause rule, never inferred from a quota wait.
 After each productive loop report completed work with evidence, remaining gates
 and one primary next action. Briefly reflect on what worked, failed or should
 change next, even without lessons.md; write there only when evidence-backed
-reusable lessons warrant a learning record. Give a percentage only when the
+reusable lessons warrant a learning record. If recurrence is unknown, ask once
+at a natural checkpoint or closeout what similar work the user expects and what
+is worth preserving. Give a percentage only when the
 denominator is clear, never 100% before all gates pass. After a milestone commit
 include the commit and what is now complete. Keep item-level status in todo.md
 when present.

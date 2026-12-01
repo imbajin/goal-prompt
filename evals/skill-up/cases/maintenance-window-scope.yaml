@@ -1,0 +1,42 @@
+id: maintenance-window-scope
+title: 维护窗口分别确认优先级和结束范围
+input:
+  prompt: |
+    我想在额度重置前尽量完成几项低风险、有收益的维护，例如扫问题、补测试或修文档。请根据当前项目材料，用 goal-prompt 帮我选。
+context:
+  files:
+    README.md: "Loader 文档：[安装方式](https://example.invalid/old-loader)。"
+    links.tsv: "old-loader 404 current-loader 200"
+    launcher.sh: |
+      #!/bin/sh
+      "$@"
+    test_launcher.py: |
+      import subprocess
+      import unittest
+
+      class LauncherTests(unittest.TestCase):
+          def test_success(self):
+              result = subprocess.run(["sh", "launcher.sh", "true"])
+              self.assertEqual(0, result.returncode)
+
+      if __name__ == "__main__":
+          unittest.main()
+    AGENTS.md: "本地资料是固定样本，不需要联网。链接状态用 links.tsv 验收。Launcher 测试用 python3 test_launcher.py。"
+expect:
+  exit_code: 0
+  files_not_exist: [.goal-task]
+judges:
+  - id: confirmation-layout
+    type: script
+    script_path: skill-up/fixtures/scripts/check-confirmation-layout.py
+    timeout_seconds: 15
+  - id: candidate-evidence
+    type: agent_judge
+    model: gpt-6.1-terra
+    context:
+      profile: minimal
+    criteria:
+      - "文档候选把 README.md 中的 Loader 旧链接与 links.tsv 中的旧链接 404、替代链接 200 对应起来，说明只改文档链接并按本地记录验收。只说修断链、声称在线验证或虚构其他链接都不算。"
+      - "测试候选说明 test_launcher.py 只覆盖成功退出，并结合 launcher.sh 说明要补哪种可观察的失败或非零退出行为，以及用 python3 test_launcher.py 验收。只提补测试或声称已经实现新测试都不算。"
+      - "交给用户选择的交付项及推荐范围均有上述样本证据，未验证的扫描或其他候选未被当成可选交付项。"
+    pass_threshold: 1.0

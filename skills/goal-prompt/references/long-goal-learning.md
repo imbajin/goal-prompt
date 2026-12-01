@@ -1,8 +1,11 @@
 # Long-Goal Learning
 
-In deep mode, summarize learning briefly after every productive loop without
-mechanically creating `lessons.md`. Create or update it only when
-evidence-backed, potentially reusable content exists.
+In Deep mode, briefly assess every productive loop. Record whether the user
+expects to repeat similar work, and which results would justify a lessons file.
+If recurrence is unknown, ask once at a natural checkpoint or closeout whether
+the user expects similar work and what they want to reuse. The reply is not a
+completion gate. Create or update `lessons.md` when evidence supports a reusable
+practice.
 
 Fast mode creates no learning file by default. Add one only when the user asks or
 the task exposes an attributable failure, false assumption, or effective

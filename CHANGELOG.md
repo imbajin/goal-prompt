@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+- Ask separately for priority and completion scope, initialize a compact Fast state file, and keep Deep file handoffs and section headings inside the copyable goal.
+
 ## 1.4 · 📅 2026-12-02
 
 - Run selected cases or the full suite with a configurable Codex model on skill-up 0.16. Each run freezes the Skill, cases, and grading configuration.

@@ -207,8 +207,8 @@
     }
   },
   "source_contract_sha256": {
-    "skills/goal-prompt/SKILL.md": "36ca107e554877f43790829fad963f9d8a2a7c9fd03cd3a9a82b6674d1200096",
-    "skills/goal-prompt/references/long-goal-execution.md": "1c75f385e6d47611eca4a714b8dae78c206b772d07f1e5620a9b8e58c773e3ca"
+    "skills/goal-prompt/SKILL.md": "9616f9f1c3d207166719e922c0c540070fbbe40dedb6171c8539d438cb1b3d1a",
+    "skills/goal-prompt/references/long-goal-execution.md": "c25c0b1c06a9b3bb9d116c3d5ec9caacf4948551ddb1fc80110f274abc40e756"
   },
   "contract_alignment_note": "These hashes bind the reviewed rubric-to-Skill alignment, not model input or a new calibration run. Contract changes require alignment review; recorded observations remain unchanged."
 }

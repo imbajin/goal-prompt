@@ -27,7 +27,7 @@ Writing `/goal` by hand makes prompt size hard to judge:
 | --- | --- | --- |
 | Write `/goal` by hand | Length is hard to control, and scope or completion criteria are easy to miss | Keep the prompt concise and preserve the outcome, scope, completion gates, and essential execution rules |
 | Follow only Codex or Claude Code docs | General docs cannot inspect your repository or choose task-specific scope, risks, and evidence | Read the real context before deciding what belongs in the goal |
-| Use an older open-source workflow | Some predate current `/goal` behavior; others require several SPEC files and a long setup | Create no extra files by default and give complex work the smallest useful state |
+| Use an older open-source workflow | Some predate current `/goal` behavior; others require several SPEC files and a long setup | Initialize a short state file after confirmation and add other files only when needed |
 | Generate once and execute immediately | Wrong assumptions flow straight into a long-running task | Investigate, ask, and confirm before generating the final `/goal` |
 | Stop after a small failure | A CI wait, permission gap, or failed item can mark the whole goal `blocked` | Keep doing independent work and stop only when all meaningful remaining work is jointly blocked |
 | Depend on chat history | Lessons disappear with the conversation, so the next run repeats the same mistakes | Deep state connects results, assessment and the next action; reusable lessons are optional |
@@ -72,7 +72,9 @@ The agent can select the skill automatically when your request matches, or you c
 
 ## Evaluation
 
-The 1.4 evaluation suite uses skill-up 0.16.0 with 33 cases.
+The 33-case results below summarize the earlier 1.4 evaluation. The current suite uses skill-up 0.16.0 and adds targeted confirmation and handoff cases.
+
+Targeted regression on GPT-6.2 Sol / high and Codex 0.172.0 passed five cases covering independent priority and scope choices, Deep file and section layout, focused Fast state, documentation scope, and reuse of an approved SPEC.
 
 ![Cases passed without and with Skill. GPT-6.1 Sol: 11/33 and 29/33. GPT-6.0 Luna: 6/33 and 24/33.](assets/eval-results.png)
 
@@ -96,7 +98,7 @@ goal-prompt aims for both efficiency and quality by keeping only the information
 
 - Facts first: read the repository and existing documents instead of filling gaps with guesses.
 - User control: confirm, revise, delegate judgment, or explicitly skip investigation or confirmation.
-- Minimal state: create no files by default; add focused state only when recovery requires it.
+- Minimal state: initialize one focused state file for an approved goal, with phase checkpoints for Deep.
 - Evidence closes the goal: all scoped gates must pass, and tests cannot stand in for other deliverables.
 - Blocking is exceptional: continue independent work and stop only when everything meaningful that remains is jointly blocked.
 
@@ -129,7 +131,7 @@ flowchart LR
 +----------------------------------------------------------------------------+
 ```
 
-**Stage one** returns a temporary goal brief with the outcome, scope, exclusions, and completion evidence. It does not generate `/goal` while an assumption that can change the goal remains unresolved.
+**Stage one** returns a goal brief with the outcome, scope, exclusions, and completion evidence. For a batch, it asks separately what to do first and whether to include the next item. It explains the execution mode after those choices.
 
 After the user confirms, delegates judgment, or explicitly skips confirmation, **stage two** keeps only what the executor needs:
 
@@ -139,7 +141,7 @@ After the user confirms, delegates judgment, or explicitly skips confirmation, *
 - when all remaining work is genuinely blocked and stopping is allowed;
 - independent review for behavior-changing code.
 
-Ordinary tasks create no extra files by default. Deep or cross-session work uses `.goal-task/<task-slug>/state.md` as the live execution record. Existing requirements, designs, specs, and TODOs remain authoritative and are linked rather than copied.
+Approved Fast and Deep goals use `.goal-task/<task-slug>/state.md` as the live execution record when initialization is allowed. The copyable Deep prompt lists its execution files immediately after the goal, with read and update timing. It uses `#` headings for scope, acceptance, and recovery. Existing requirements, designs, specs, and TODOs remain authoritative.
 
 Create another file only when it has a distinct responsibility:
 

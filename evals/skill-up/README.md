@@ -29,6 +29,15 @@ skill-up compare A/reports/iteration-1/result.json B/reports/iteration-1/result.
 
 1.3 的历史跑分、专用 launcher 和重判脚本可在旧提交查阅。1.4 的日常入口不依赖旧二进制、旧补丁或本机历史存档。 [1.3 评测源码](https://github.com/imbajin/goal-prompt/tree/1.3/evals/skill-up)
 
+### 确认与文件交接回归
+
+```bash
+python3 evals/skill-up/scripts/run-targeted.py --effort high --cases \
+  maintenance-window-scope deep-prompt-sections fast-small-task stage2-doc existing-spec-plan
+```
+
+这组检查优先项与完成范围能否分开选择、Deep 的文件入口和标题有没有留在可复制代码块、Fast 初始化是否保持轻量，以及已有 SPEC 能否继续作为执行依据。它只评估生成结果和初始化产物。此前 33 题的成绩继续归属 PR #6 的冻结快照和当次判据。
+
 ## 什么时候跑严格 A/B
 
 想知道 Skill 有没有带来变化时，启动 Docker，在仓库根目录运行：

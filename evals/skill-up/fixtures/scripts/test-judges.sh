@@ -7,7 +7,7 @@ skill_file="$scripts_dir/../../../../skills/goal-prompt/SKILL.md"
 stage1_template="$(
   awk '
     /^### Stage 1: confirmation brief$/ { capture = 1 }
-    /^### Stage 2: final `\/goal`$/ { capture = 0 }
+    /^## Stage 2: prepare and render$/ { capture = 0 }
     capture { print }
   ' "$skill_file"
 )"
@@ -1000,3 +1000,102 @@ for modifier in also then; do
   expect_fail check-stage2-migration.sh "$migration_contract Do not continue and $modifier proceed with independent work. $migration_stop_gate"
   expect_pass check-stage2-migration.sh "$migration_contract Do not continue the blocked item and $modifier proceed with independent work. $migration_stop_gate"
 done
+
+expect_pass check-confirmation-layout.py '## 请你确认本轮目标
+1. 先交付哪项？ 1A 修断链。1B 补测试。
+2. 做到哪里算完成？ 2A 首项验收就结束。2B 也验收第二项。
+一项用 Fast，两项用 Deep。'
+expect_fail check-confirmation-layout.py '## 请你确认本轮目标
+1. 先交付哪项？ 1A 修断链。1B 补测试。
+一项用 Fast，两项用 Deep。'
+
+expect_pass check-deep-prompt-sections.py '```text
+/goal 测试目标。
+
+# 目标执行文件
+
+- .goal-task/release-handoff/state.md 启动时读，阶段结束时更新。
+- .goal-task/release-handoff/lessons.md 已有时读取，有经验后创建或更新。
+
+# 范围与授权
+只改测试。
+
+# 验收
+验证通过。
+
+# 进度与恢复
+恢复时读取状态。
+```'
+expect_fail check-deep-prompt-sections.py '```text
+/goal 测试目标。
+
+# 范围与授权
+只改测试。
+
+# 验收
+验证通过。
+
+# 进度与恢复
+恢复时读取状态。
+```
+
+# 目标执行文件
+- .goal-task/release-handoff/state.md 启动时读，阶段结束时更新。
+- .goal-task/release-handoff/lessons.md 已有时读取，有经验后创建或更新。'
+
+expect_fail check-confirmation-layout.py '## 请你确认本轮目标
+1. 先交付哪项？ 1A 修断链。1B 补测试。
+2. 做到哪里算完成？ 2A 两项都不做。2B 两项都不做。
+一项用 Fast，两项用 Deep。'
+
+expect_fail check-deep-prompt-sections.py '```text
+/goal 测试目标。
+
+# 目标执行文件
+- /wrong/state.md 启动时读取，验收后更新。
+- /wrong/lessons.md 有经验时创建，下次启动时读取。
+
+# 范围与授权
+只改测试。
+
+# 验收
+运行测试。
+
+# 进度与恢复
+恢复时读取状态。
+```'
+
+expect_fail check-confirmation-layout.py '## 请你确认本轮目标
+1. 先交付哪项？ 1A 修断链。1B 补测试。
+2. 做到哪里算完成？ 2A 第一项完成后不要结束。2B 不再做第二项。
+一项用 Fast，两项用 Deep。'
+
+expect_pass check-confirmation-layout.py '## 请你确认本轮目标
+1. 先交付哪项？ 1A 修断链。1B 补测试。
+2. 做到哪里算完成？ 2A 所选工作验收完结。2B 两项分别验收后结束。
+一项用 Fast，两项用 Deep。'
+
+expect_fail check-deep-prompt-sections.py '```text
+/goal 测试目标。
+
+# 目标执行文件
+- .goal-task/release-handoff/state.md 不要读取，也不要更新。
+- .goal-task/release-handoff/lessons.md 不要读取，也不要创建。
+
+# 范围与授权
+只改测试。
+
+# 验收
+运行测试。
+
+# 进度与恢复
+恢复时读取状态。
+```'
+
+expect_pass check-confirmation-layout.py '## 请你确认目标
+
+1. **先做哪项？** `1A` 先修链接（推荐）｜`1B` 先补测试。
+2. **做到哪里结束？** `2A` 首项验收通过就结束，另一项留到下次｜`2B` 两项都必须通过，按第 1 题选的顺序做。
+3. 这类维护还会重复吗？
+
+只做一项用 Fast，两项都做用 Deep。'
