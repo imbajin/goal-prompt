@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.4 · 📅 2026-12-02
+
+- Run selected cases or the full suite with a configurable Codex model on skill-up 0.16. Each run freezes the Skill, cases, and grading configuration.
+- Compare with and without Skill in isolated Docker environments. The strict A/B runner grades anonymized evidence separately for the two supported cases.
+- Add cases for a staging outage and a confirmed API change, prevent empty goals from passing the documentation case, and clarify the blocked, UI, and delegation cases.
+- Use paired evidence to decide when to retire cases that regularly pass in both groups.
+
 ## 1.3 · 📅 2026-11-01
 
 - Shorten the core Skill while preserving authorization, safety, recovery and independent-review gates.

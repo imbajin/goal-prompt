@@ -1,10 +1,8 @@
 """Metadata exemption must never hide content reads or executable sed scripts."""
-import importlib.util
-from pathlib import Path
 import unittest
 
-spec=importlib.util.spec_from_file_location('audit',Path(__file__).with_name('run-baseline.py'))
-audit=importlib.util.module_from_spec(spec);spec.loader.exec_module(audit)
+import isolation_evidence as audit
+
 
 class DiscoveryTest(unittest.TestCase):
     def test_metadata_pipeline(self):

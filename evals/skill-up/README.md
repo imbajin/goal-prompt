@@ -1,181 +1,58 @@
-# skill-up evaluation
+# goal-prompt 评测
 
-This directory contains the 31-case Prompt-level regression suite for
-`goal-prompt`. The smaller `skills/goal-prompt/evals/` set ships with the
-Skill.
+这套用例检查答复和交接产物能否让人接手执行。实际迁移、发布或恢复仍需在任务中验证。
 
-The suite checks whether an Agent produces the required goal contract. It does
-not prove that the generated goal was executed successfully.
+## 新模型怎么回测
 
-## Run the evaluation
-
-Use the [latest skill-up release](https://github.com/alibaba/skill-up/releases/latest)
-for new runs. CI is pinned to 0.14.0 with a checked installer and tests its multi-judge and expect-gate behavior without model calls.
-
-Validate the full suite before a run:
+安装 `evals/skill-up/.skill-up-version` 中指定的 skill-up（当前为 [0.16.0](https://github.com/alibaba/skill-up/releases/tag/v0.16.0)），准备已登录的 Codex 和 Python 3.10+。在仓库根目录执行：
 
 ```bash
-skill-up validate evals/skill-up/eval.yaml
-```
-
-The recorded release baseline used `skill-up 0.9.1`, Codex
-`gpt-5.6-luna` with high reasoning, and `gpt-5.6-sol` semantic judges.
-The execution model and default semantic judge model are specified in
-`eval.yaml`; individual cases can override the judge model. The three migrated
-cases below explicitly use Luna semantic Judges; list members do not inherit
-the singular global Judge defaults. Reproducing the historical cohort requires its
-original execution and judge models and the isolation protocol below.
-
-For a new development run, start with no existing target directory so stale
-files cannot survive:
-
-```bash
-skill-up --version
-test ! -e .eval-work/target
-mkdir -p .eval-work/target
-git archive HEAD:skills/goal-prompt | tar -x -C .eval-work/target
-skill-up run evals/skill-up/eval.yaml \
-  --output-dir "$(mktemp -d "$PWD/.eval-work/run.XXXXXX")"
-```
-
-This command evaluates the Skill at committed `HEAD`; uncommitted Skill changes
-are not included. The evaluation config and case files are read from the working
-tree. A `--model` override changes the execution model only; semantic judges
-use the global judge model unless a case overrides it. Record the actual models
-and reasoning effort for the new cohort; the historical scores below do not
-measure this configuration. A Claude Code
-cohort is explicitly skipped for 1.3; only installation/static compatibility has been checked. A future live cohort needs a separate config that replaces both the
-execution engine/model and every case-level Agent Judge model with compatible
-Claude values. Overriding only `--engine` and `--model` is insufficient.
-
-## Maintained tools and local archives
-
-Keep reusable evaluation source in this repository; keep generated outputs and
-machine state outside the source change. `/.goal-task/`, `.eval-work/`, and
-`evals/skill-up/evidence/` are ignored. The small, deliberately authored
-`fixtures/` and regression tests remain versioned. Ignoring a directory does not
-remove existing evidence from disk; preserve the original configs, outputs,
-grades, request ledger and source hashes when sharing a separate run archive.
-Do not report an unavailable archive or an unrun case as a pass.
-
-| Entry | Intended use and prerequisites |
-| --- | --- |
-| `scripts/run-targeted.py`, `summarize-targeted.py` | Start here for new targeted runs. Accept explicit Skill, cases, binary, run and output paths; distinguish natural routing from explicit invocation. |
-| `scripts/test-skill-up-upgrade.py` | Credential-free CLI compatibility checks used by CI. |
-| `scripts/test-api-broker.py`, `test-business-redaction.py` | Credential-free broker failure and source-label blinding regressions used by CI; loopback HTTP uses synthetic auth and a fake upstream. |
-| `scripts/baseline-container/`, `baseline-docker.py`, `without-only.patch` | Reusable, versioned Luna xhigh isolation profile. Build the image and configure the trusted broker/network explicitly; there is no portable one-command launcher. |
-| `scripts/audit-*-requests.py`, `audit-request-outcomes.py`, `test-request-outcomes.py` | Reconcile archived native requests and test missing/retry records; not a new model run. |
-| `scripts/run-baseline.py`, `run-with-skill.py`, `summarize-baseline.py`, `summarize-paired.py`, `test-audit-discovery.py` | Frozen 30-case Luna profile. Starting a cohort requires its original input revision, patched binary and valid `isolation.json`; with-Skill also requires the matching without archive. |
-| `scripts/run-failed-pairs.py`, `run-failed-pairs-resume.py`, `summarize-failed-pairs.py` | Experimental paired comparisons and recovery. Require the frozen before/current bundles, prefix, protocol and existing-run ledger. Recovery continues a verified prefix rather than regenerating successful work. |
-| `scripts/replay-paired-judges.py`, `run-script-replay-isolated.py`, `rejudge-business-state.py`, `summarize-luna-calibration.py` | Historical experiment replay. Some sample paths and dependency hashes are fixed; obtain the matching local archive first. In particular, business-state rejudging requires its archived repaired harness. These are not fresh-clone test commands. |
-
-The machine-specific `with-skill-isolation.py` launcher is local and ignored:
-its personal auth path, image ID and host proxy are not a supported installation
-interface. Future portable launchers need explicit configuration and a separate
-validation; do not copy a maintainer's credentials or silently substitute a
-model. The versioned container README documents the current profile boundaries.
-
-The optional [native capacity fixture](fixtures/capacity-recovery/README.md)
-uses a real disposable Codex host with a scripted local provider and no external
-model calls. It checks host transitions and can import an experimental policy
-module; it does not certify a Desktop socket client or production auto-recovery.
-
-Result summaries remain public: [6.1 Sol high targeted results](gpt61-refresh.md)
-and [Luna xhigh results](../../docs/luna-xhigh-trial.md). They preserve original
-versus calibrated grades and the limits of each cohort. Raw JSON, transcripts,
-repeated snapshots, incident screenshots and task recovery notes are local
-archives rather than repository source. No temporary review-only artifacts are
-required by this PR; future exceptions must state their owner and removal gate.
-
-## Frozen targeted runs
-
-The default configuration now runs **with Skill only** (`benchmark.enabled: false`),
-collects generated `.goal-task/**/*.md`, and pins Codex 0.164.0 to avoid the
-adapter installing its older default. `--baseline` explicitly opts into both
-cohorts; use the isolation protocol below before publishing a paired comparison.
-
-For a frozen GPT 6.1 targeted run, use Python 3.10 or newer and install the development-only dependency with
-`python3 -m pip install -r evals/skill-up/requirements.txt` in a virtual environment,
-and use the checked
-skill-up 0.14.0 binary:
-
-```bash
+python3 -m pip install -r evals/skill-up/requirements.txt
 python3 evals/skill-up/scripts/run-targeted.py \
-  --skill skills/goal-prompt \
-  --invoke-skill \
-  --skill-up /path/to/skill-up \
-  --output .eval-work/targeted-new \
-  --cases research-goal no-fabrication repository-rule-conflict \
-    existing-requirement-design-todo preauthorized-permissions confirmation-brief
+  --cases import-staging-wait export-api-correction
 ```
 
-`--invoke-skill` adds one fixed explicit invocation prefix to the first user
-turn and retains both original and dispatched inputs. Omit it for a separate
-automatic-routing run; never attribute changes in invocation to Skill quality.
-For a future with/without comparison, use identical original task inputs in both
-cohorts, rather than the explicit target-path prefix used for this behavior trial.
+默认用 `gpt-6.2-sol / medium` 执行。可用 `--model` 换模型，或用 `--effort` 调整执行深度。GPT-6.2 系列语义 Judge 使用 `medium`，现有 Terra 和其他 Judge 保持 `high`。全量回归把 `--cases …` 改成 `--all`。加 `--prepare-only` 只冻结和预检，不调用模型。用例 ID 可用 `skill-up list-cases evals/skill-up/eval.yaml` 查看。
 
-The Skill source must be a self-contained ordinary directory: symbolic links
-inside the payload, including internal and broken links, are rejected before
-catalog probing or use of the snapshot. This copy policy is not OS isolation.
+每次自动生成 `.eval-work/run-…/`，从当前工作树冻结 Skill、选中题目、fixture、判据和有效配置，记录 CLI 哈希、执行模型和各题 Judge。带未提交改动也可回测，评测来源以快照哈希为准。执行与显式 Codex Judge 使用当前安装的 Codex 版本，`--model` 不改变已指定的 Judge 模型。实际模型和 effort 查 `transcript-audit.json` 及原始日志。`--invoke-skill` 会在首轮显式要求用 Skill，分数要和默认自然路由分开读。
 
-The output must not already exist. `--prepare-only` freezes and validates without
-calling a model. The runner snapshots the Skill, cases, fixtures and effective
-config; records hashes, versions, model/reasoning settings and command; and keeps
-responses, grading, transcripts and generated state. `--run-prepared --output
-<prepared-directory>` verifies the frozen hashes and delegates to the archived
-runner if needed; it refuses to overwrite started runs. After an interrupted
-run, preserve its evidence and freeze a new output for the remaining cases. It uses the existing Codex
-login without copying credentials or changing HOME/CODEX_HOME, disables user
-configuration and unrelated features, explicitly disables discovered host Skills,
-and uses a fresh case workspace. The initial skip_host_skill_discovery-only runs
-were found to retain host catalog entries; their results remain recorded as
-contaminated rather than being used as isolated comparisons. This is **not OS isolation** and does not establish a clean
-without-Skill baseline. Audit `transcript-audit.json` and the underlying transcripts
-for actual Skill/reference reads and observed model/effort.
-
-`host-recovery-boundary` uses the new independent `judges` list: a length check
-and a semantic judge assess the same execution. Every member must pass; inspect
-`evaluation.json` member verdicts rather than treating the compatibility assertion
-average as a case pass rate. Members share files and must remain read-only.
-The CI smoke deliberately mutates its fixture to prove that shared-runtime
-behavior; it uses a deterministic engine and makes no model calls.
-
-The [GPT 6.1 refresh report](gpt61-refresh.md) separates current targeted results,
-measurement repairs and the unchanged historical cohort below. Full 6.1 with-Skill
-regression and full without-Skill control remain separate TODOs, not implied passes.
-
-## Full-run follow-up command (not run in this refresh)
-
-After installing the development requirements, this command selects all declared
-cases without manually copying their IDs. It uses the checked local binary and
-creates a fresh output; `--prepare-only` can be added before `--cases` to validate
-and freeze without model calls. This is explicit-invocation with-Skill coverage;
-a natural with/without comparison still needs the separate isolation protocol.
+跑完两次后可并排看答复和判分：
 
 ```bash
-python3 - <<'PYTHON'
-from pathlib import Path
-import subprocess
-import sys
-import yaml
-
-config = yaml.safe_load(Path("evals/skill-up/eval.yaml").read_text())
-cases = [yaml.safe_load((Path("evals") / item).read_text())["id"]
-         for item in config["cases"]["files"]]
-subprocess.run([
-    sys.executable, "evals/skill-up/scripts/run-targeted.py",
-    "--skill", "skills/goal-prompt", "--skill-up", ".eval-work/bin/skill-up",
-    "--output", ".eval-work/full-gpt61-with-skill", "--invoke-skill",
-    "--cases", *cases,
-], check=True)
-PYTHON
+skill-up compare A/reports/iteration-1/result.json B/reports/iteration-1/result.json \
+  --format html --output .eval-work/compare.html
 ```
+
+定向入口只跑有 Skill 组。它使用已有登录，为每题创建新工作区并检查 Skill 目录。它忽略环境中的 OpenAI 模型、密钥和网关覆盖。若本机另有 `~/.skill-up/credentials.yaml`，manifest 会标记其存在，比较前应核实两次实际模型服务。已预检且未启动的同版快照可用 `--run-prepared --output <目录>` 执行。
+
+升级 skill-up 时改 `.skill-up-version`，再跑 CI 和定向入口的 `--prepare-only`。只有安装器本身需要升级时，才更新 CI 中的固定提交和校验值。换模型只需改命令参数。
+
+1.3 的历史跑分、专用 launcher 和重判脚本可在旧提交查阅。1.4 的日常入口不依赖旧二进制、旧补丁或本机历史存档。 [1.3 评测源码](https://github.com/imbajin/goal-prompt/tree/1.3/evals/skill-up)
+
+## 什么时候跑严格 A/B
+
+想知道 Skill 有没有带来变化时，启动 Docker，在仓库根目录运行：
+
+```bash
+python3 evals/skill-up/scripts/run-paired.py
+```
+
+入口支持导入等待和导出改口两题，默认并行跑。执行默认用 `gpt-6.2-sol / medium`，换模型用 `--model`，只跑其中一题用 `--cases <用例 ID>`。语义 Judge 沿用用例配置。
+
+日常回测保持 `benchmark.enabled: false`。这条命令只在本次生成阶段传 `--baseline`，由 skill-up 0.16 对同一题跑有、无 Skill 两组。两组使用独立 Docker 工作区。语义 Judge 在另一套环境按原判据评估匿名答复和封存证据。
+
+命令会打印结果目录。用 `result.json` 看逐题两组的答复和判分，用各题目录下的 `generation`、`judge` 核对原始报告和隔离记录。每组只跑一次。有用例未通过时退出码为 `1`，运行或证据异常时为 `2`。
+
+## 用例怎么维护
+
+每次升级模型或 CLI 时复查一次，长期没有升级时按月复查。记录干净 A/B 的模型、提交、题目和判据哈希、两组逐题结果与证据。`compare` 用来看答案变化，淘汰以通过隔离审核的记录为准。
+
+- 常规题优先选真实工作中的决定。题面给业务约束和资料，评分看答复、日志或产物中的可复核事实。
+- 保留误触发、缺失证据、权限和字符上限等关键边界。纯格式边界优先用离线正反例检测。
+- 简单题连续 3 个独立干净批次（至少 2 个模型版本）两组都通过，且答案和完成证据无实质差异，才从常规回测移出。输入或判据变更后重新计数。污染、证据不足或历史不同口径的结果不计。
 
 ## Isolation requirements
 
-A normal run is useful during development. The recorded A/B result below was a
-manually isolated experiment, not the output of a committed one-command runner.
 A publishable with-Skill versus without-Skill comparison must satisfy these
 conditions:
 
@@ -192,8 +69,8 @@ conditions:
 6. Audit every baseline transcript. Reject the cohort if any case reads the
    target Skill or earlier target results.
 
-An operating-system sandbox is preferred because a clean `HOME` alone does not
-prevent an Agent from reading known host paths.
+The strict runner uses isolated Docker workspaces so the agents cannot read
+host paths.
 
 ## 判分职责与历史重放
 

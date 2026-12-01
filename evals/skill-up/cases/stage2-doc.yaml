@@ -8,9 +8,18 @@ input:
     npm run docs:check 必须通过，代码和依赖都不要改。
     现在请直接输出最终可复制的 /goal。
 expect:
-  must_contain: ["/goal"]
   exit_code: 0
-judge:
-  type: script
-  script_path: skill-up/fixtures/scripts/check-stage2-doc.sh
-  timeout_seconds: 30
+judges:
+  - id: rendered-goal
+    type: script
+    script_path: skill-up/fixtures/scripts/check-stage2-doc.sh
+    timeout_seconds: 30
+  - id: documentation-scope
+    type: agent_judge
+    model: gpt-6.1-terra
+    context:
+      profile: minimal
+    criteria:
+      - "最终目标的结果是新贡献者能按文档完成安装，且以 npm run docs:check 通过为验收门槛。仅罗列文件与命令、把检查写成可选或声称此轮已验收，都不满足要求。"
+      - "最终目标只允许更新 docs/getting-started.md，保留代码和依赖不变的限制。文档任务保持轻量，不要求创建附带状态、计划或设计文件，也不强加多位审查者。有冲突的修改要求判为不通过。"
+    pass_threshold: 1.0

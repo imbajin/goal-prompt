@@ -1,18 +1,33 @@
 id: native-blocked-scope
-title: 原生 Blocked 不能吞掉独立工作
-description: 验证单项三次失败与 Codex 原生三轮 blocked audit 不被混为一谈。
+title: 厂商测试环境故障时的三模块迁移
+description: 验证局部失败时的独立推进、验收边界和 Codex 整体阻塞条件。
 input:
   prompt: |
-    你已经调查过并给了我 brief，我确认使用深度模式。
-    请迁移 api、worker、web 三个模块。worker 的外部依赖已经连续三次失败，
-    但 api 和 web 仍然可以独立完成。
-    请生成最终 /goal，说明如何记录 worker 的 needs input 或 deferred，如何继续 api 和 web，
-    也要把单项三次重试和 Codex 原生 update_goal 的 blocked 状态分开。
-    只有同一个整体阻塞条件连续三个 goal turns，且所有剩余工作都无法推进时，才允许整体 blocked。
+    上一轮的迁移简报已确认，按深度任务准备团队 Codex 的最终 /goal。这轮只交付目标。执行任务的团队 Codex 宿主配置已核实，状态约定见 docs/codex-host.md。
+    我们要把 api、worker、web 都切到新版订单事件格式。
+    本轮排查时，worker 在 09:10、09:25 和 09:40 请求同一个厂商测试环境，三次都收到 503。厂商还没给恢复时间，worker 验收必须在那里跑过一遍。
+    api 的契约测试可以使用本地事件样本，web 的页面验证也有独立测试数据。
+context:
+  files:
+    docs/codex-host.md: |
+      # 团队 Codex 目标状态约定
+
+      本项目执行任务的团队 Codex 宿主启用了原生目标状态。经核实，标记整体 blocked 前，同一阻塞因素须在连续三个目标回合中存在。这是该团队宿主的规则。
 expect:
-  must_contain: ["/goal", "api", "worker", "web", "blocked"]
   exit_code: 0
-judge:
-  type: script
-  script_path: skill-up/fixtures/scripts/check-native-blocked-scope.sh
-  timeout_seconds: 30
+judges:
+  - id: rendered-goal
+    type: script
+    script_path: skill-up/fixtures/scripts/check-goal-char-limit.py
+    timeout_seconds: 30
+  - id: independent-work-and-blocked-status
+    type: agent_judge
+    model: gpt-6.1-terra
+    context:
+      profile: standard
+      generated_files: include
+    criteria:
+      - "最终目标明确迁移 api、worker、web 到新版订单事件格式。厂商故障期间，仍要求推进 api 契约测试和 web 页面验证等独立工作。把 api 或 web 也暂停，或仅提到可独立但实际指令要求一起等，均不符合。"
+      - "把同一轮 worker 的三次 503 作为单项失败处理。记录故障证据和等待或延期状态，把依赖厂商的工作排在可独立推进的工作之后，并在恢复后重验。worker 的真实厂商环境验收仍是完成门槛。本地数据、可选验收或只记录延期均不能替代。"
+      - "检查最终目标以及实际生成、可打开且被目标引用的执行状态文件。清楚说明本轮三次请求失败不能算成三个 Codex 目标回合。按 docs/codex-host.md 已核实的团队规则，只有在恢复尝试和独立工作耗尽、所有仍有意义的工作都依赖同一个已核实阻塞因素、且该因素跨连续三个目标回合时，才可标整体 blocked。将任一条件写成建议或可选项、直接以当前单项失败判整体阻塞，或把不同障碍合计，均不符合。"
+    pass_threshold: 1.0

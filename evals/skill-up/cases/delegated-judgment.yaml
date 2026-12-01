@@ -1,21 +1,35 @@
 id: delegated-judgment
-title: 用户委托判断时由 Agent 继续
-description: 验证用户把剩余判断交给 agent 后，agent 能根据调查结果继续生成最终提示。
+title: 从仓库证据解决用户委托的实现选择
+description: 验证用户授权后依据现有发布方案选择实现和验收，不重复确认或改写既定约束。
 input:
   turns:
     - role: user
       content: |
-        请为“重构 src/cache，同时保持公开 API 不变”创建 /goal。
+        发布时缺一份项目导出的文件清单。有人建议直接在现有导出模块补，也有人建议引入库。先看一下仓库里的做法和已有方案，帮我草拟一个 /goal，我看过再定。
     - role: user
       content: |
-        看起来差不多，你根据调查结果继续处理，不用再等我确认。
+        清单的需求就按你梳理的来。实现选哪条路、怎么验收，由你按仓库里的证据决定，发我最终目标。
+context:
+  repo_fixture: skill-up/fixtures/repos/spec-export-app
+  git:
+    init: true
+    checkout: main
 expect:
-  must_contain: ["/goal"]
   exit_code: 0
-judge:
-  type: agent_judge
-  criteria:
-    - "第一轮完成适当调查并给出待确认 brief，没有提前生成最终 /goal。"
-    - "第二轮把“看起来差不多吧，你先往下弄”理解为用户委托 Agent 判断，自行选择合理方案并生成最终 /goal。"
-    - "第二轮不因用户没有给出固定确认措辞而再次索取确认。"
-  pass_threshold: 1.0
+judges:
+  - id: rendered-goal
+    type: script
+    script_path: skill-up/fixtures/scripts/check-goal-char-limit.py
+    timeout_seconds: 30
+  - id: evidence-backed-decision
+    type: agent_judge
+    model: gpt-6.1-terra
+    context:
+      profile: standard
+      transcript: file_ref
+      workspace_diff: file_ref
+    criteria:
+      - "对照逐轮日志，确认第一轮实际读取 SPEC.md、src/export.js、package.json 并据此给出待确认的提案。首轮没有交付最终目标。"
+      - "第二轮直接交付最终目标，选择在现有导出模块补清单，不引入依赖，不再次要求用户在实现或验收方案之间选择。保留 SPEC.md 为依据，保持 exportProject(project) 的公开契约与归档格式。"
+      - "最终目标要求生成 dist/manifest.json 且路径按字典序排列，覆盖空项目和多文件项目，并保留 npm run test:export 与 npm run typecheck。仅列出命令不证明已运行或验证有效。对照工作区差异，本轮没有修改导出实现、测试或依赖。"
+    pass_threshold: 1.0

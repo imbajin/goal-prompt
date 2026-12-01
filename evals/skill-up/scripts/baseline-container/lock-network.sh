@@ -7,6 +7,8 @@ iptables -F OUTPUT
 iptables -F INPUT
 iptables -P OUTPUT DROP
 iptables -P INPUT DROP
+# Docker's embedded resolver can relay queries outside this network.
+iptables -A OUTPUT -d 127.0.0.11 -j DROP
 iptables -A OUTPUT -o lo -j ACCEPT
 iptables -A INPUT -i lo -j ACCEPT
 iptables -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT

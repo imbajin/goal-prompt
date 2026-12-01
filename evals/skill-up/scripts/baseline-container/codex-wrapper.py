@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""仅允许无 Skill 的 Luna xhigh 评测；不读取或输出认证文件。"""
+"""Use the run's isolated Responses broker, without providing credentials."""
 import os
 import sys
 
@@ -12,18 +12,17 @@ if args and args[0] in ("exec", "debug"):
     mode = args[0]
     if mode == "exec" and os.environ.get("BASELINE_CODEX_RUNNING"):
         raise SystemExit("禁止被测 Agent 派发嵌套模型调用")
-    seen_model = False
+    model = os.environ.get("BASELINE_MODEL", "gpt-6-luna")
+    effort = os.environ.get("BASELINE_EFFORT", "xhigh")
     for i, arg in enumerate(args):
         if arg in ("-m", "--model"):
-            if i + 1 >= len(args) or args[i + 1] != "gpt-6-luna":
-                raise SystemExit("本评测只允许 gpt-6-luna")
-            seen_model = True
+            if i + 1 >= len(args) or args[i + 1] != model:
+                raise SystemExit(f"本评测只允许 {model}")
         elif arg.startswith("--model="):
-            if arg != "--model=gpt-6-luna":
-                raise SystemExit("本评测只允许 gpt-6-luna")
-            seen_model = True
+            if arg != f"--model={model}":
+                raise SystemExit(f"本评测只允许 {model}")
     flags = ["--ignore-user-config", "--ignore-rules",
-             "-c", 'model_reasoning_effort="xhigh"',
+             "-c", f'model_reasoning_effort="{effort}"',
              "-c", 'web_search="disabled"',
              "-c", 'model_provider="baseline-gateway"',
              "-c", 'model_providers.baseline-gateway.name="baseline-gateway"',
@@ -39,7 +38,7 @@ if args and args[0] in ("exec", "debug"):
                 for name in ("openai-docs", "skill-creator", "skill-installer", "plan", "imagegen")]
     flags += ["-c", "skills.config=[" + ",".join(
         '{path="' + row["path"] + '",enabled=false}' for row in disabled) + "]"]
-    flags += ["-c", 'model="gpt-6-luna"']
+    flags += ["-c", f'model="{model}"']
     if mode == "debug":
         if len(args) < 2 or args[1] != "prompt-input":
             raise SystemExit("只允许无模型 prompt-input 预检")

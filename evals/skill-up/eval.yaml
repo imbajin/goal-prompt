@@ -5,7 +5,7 @@ environment:
 
 skills:
   - source: local_path
-    path: ../.eval-work/target
+    path: ../skills/goal-prompt
 
 engine:
   name: codex
@@ -13,7 +13,7 @@ engine:
   # 非 Codex 对照需在独立配置中同时替换执行与 Judge 模型。
   model:
     provider: openai
-    name: gpt-6.1-sol
+    name: gpt-6.2-sol
 
 judge:
   model: gpt-6.1-terra
@@ -51,6 +51,8 @@ cases:
     - skill-up/cases/deep-existing-docs.yaml
     - skill-up/cases/delegated-goal.yaml
     - skill-up/cases/host-recovery-boundary.yaml
+    - skill-up/cases/import-staging-wait.yaml
+    - skill-up/cases/export-api-correction.yaml
   defaults:
     timeout_seconds: 420
     max_turns: 12

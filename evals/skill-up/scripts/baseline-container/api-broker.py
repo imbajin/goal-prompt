@@ -14,8 +14,8 @@ import urllib.request
 import uuid
 from urllib.parse import urlsplit
 
-MODEL = "gpt-6-luna"
-EFFORT = "xhigh"
+MODEL = os.environ.get("BASELINE_MODEL", "gpt-6-luna")
+EFFORT = os.environ.get("BASELINE_EFFORT", "xhigh")
 UPSTREAM_URL = "https://chatgpt.com/backend-api/codex/responses"
 AUTH_PATH = Path("/run/secrets/codex-auth.json")
 lock = threading.Lock()
@@ -159,11 +159,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             # 会话标识只前转、哈希记录，不把客户端任意header转给上游。
             headers["session-id"] = session
             headers["thread-id"] = thread
-            upstream = os.environ["UPSTREAM_CONNECT_PROXY"]
-            spec = urlsplit(upstream)
-            if spec.scheme != "http" or spec.username or spec.password or not spec.hostname:
-                raise ValueError("upstream_proxy_unavailable")
-            opener = urllib.request.build_opener(urllib.request.ProxyHandler({"https": upstream}), NoRedirect())
+            upstream = os.environ.get("UPSTREAM_CONNECT_PROXY")
+            proxies = {}
+            if upstream:
+                spec = urlsplit(upstream)
+                if spec.scheme != "http" or spec.username or spec.password or not spec.hostname:
+                    raise ValueError("upstream_proxy_unavailable")
+                proxies["https"] = upstream
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler(proxies), NoRedirect())
             request = urllib.request.Request(UPSTREAM_URL, data=forwarded, headers=headers, method="POST")
             with lock:
                 counters["allowed"] += 1
@@ -219,9 +222,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         body = {"model": MODEL, "reasoning": {"effort": EFFORT}, "stream": True}
         assert validate_payload("/v1/responses", body)[0]
-        for model in ("gpt-6.1-sol", "gpt-6.1-terra", "gpt-5.6-luna"):
-            assert not validate_payload("/v1/responses", {**body, "model": model})[0]
-        assert not validate_payload("/v1/responses", {**body, "reasoning": {"effort": "high"}})[0]
+        assert not validate_payload("/v1/responses", {**body, "model": MODEL + "-denied"})[0]
+        assert not validate_payload("/v1/responses", {**body, "reasoning": {"effort": EFFORT + "-denied"}})[0]
         assert not validate_payload("/v1/models", body)[0]
         assert not validate_payload("/v1/responses", {**body, "stream": False})[0]
         assert not validate_payload("/v1/responses", {**body, "reasoning": "xhigh"})[0]
